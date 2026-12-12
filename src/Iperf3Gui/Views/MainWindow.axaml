@@ -132,8 +132,7 @@
                 <Flyout Placement="BottomEdgeAlignedRight">
                   <StackPanel Spacing="10" MaxWidth="200">
                     <TextBlock Text="{l:T VerlaufFrage}" FontWeight="SemiBold" />
-                    <Button x:Name="AlleLoeschenBestaetigen" Classes="gefahr" Content="{l:T Loeschen}"
-                            Command="{Binding Verlauf.AlleLoeschenCommand}" Click="AlleLoeschen_Click" />
+                    <Button x:Name="AlleLoeschenBestaetigen" Classes="gefahr" Content="{l:T Loeschen}" Click="AlleLoeschen_Click" />
                   </StackPanel>
                 </Flyout>
               </Button.Flyout>
