@@ -29,6 +29,23 @@ public partial class LiveViewModel : ViewModelBase
     /// <summary>Höchstzahl der Läufe, die zusätzlich im Diagramm liegen.</summary>
     public const int MaxVergleiche = 3;
 
+    /// <summary>Bis zu so vielen Streams je Richtung gibt es Einzellinien, darüber nur die Summe.</summary>
+    public const int MaxStreamLinien = 16;
+
+    // Einzellinien je (Richtung, Stream-Nr.) und Vergleichslinien; Serien wird daraus zusammengesetzt
+    private readonly SortedDictionary<(Richtung, int), LineSeries<ObservablePoint>> _streamSerien = [];
+    private readonly List<ISeries> _vergleichSerien = [];
+    private SKColor _farbeSenden = new(0x4F, 0x6B, 0xED);
+    private SKColor _farbeEmpfangen = new(0x14, 0xB8, 0xA6);
+
+    /// <summary>Der angezeigte Lauf hat Einzelwerte je Stream (Schalter sichtbar).</summary>
+    [ObservableProperty] private bool _hatStreams;
+
+    /// <summary>Einzellinien je Stream zusätzlich zur Summe zeigen.</summary>
+    [ObservableProperty] private bool _streamsZeigen;
+
+    partial void OnStreamsZeigenChanged(bool value) => SerienAufbauen();
+
     /// <summary>Linienfarben der Vergleichsläufe (vom Theme gesetzt).</summary>
     public SKColor[] VergleichsFarben { get; private set; } =
         [new(0xF5, 0x9E, 0x0B), new(0xEC, 0x48, 0x99), new(0x8B, 0x5C, 0xF6)];
@@ -224,8 +241,7 @@ public partial class LiveViewModel : ViewModelBase
     public void VergleichSetzen(IReadOnlyList<TestErgebnis> laeufe)
     {
         _vergleich = [.. laeufe.Take(MaxVergleiche)];
-        while (Serien.Count > 2)
-            Serien.RemoveAt(Serien.Count - 1);
+        _vergleichSerien.Clear();
 
         for (var i = 0; i < _vergleich.Count; i++)
         {
@@ -236,10 +252,40 @@ public partial class LiveViewModel : ViewModelBase
                     .Select(p => new ObservablePoint(Math.Round(p.Sekunde), p.MbitProSekunde));
                 var linie = Linie($"{lauf.Zeitpunkt:HH:mm} {(richtung == Richtung.Senden ? "↑" : "↓")}", [.. werte]);
                 linie.Stroke = new SolidColorPaint(VergleichsFarben[i], 2) { PathEffect = new LiveChartsCore.SkiaSharpView.Painting.Effects.DashEffect([6, 4]) };
-                Serien.Add(linie);
+                _vergleichSerien.Add(linie);
             }
         }
+        SerienAufbauen();
         XAchseAnpassen();
+    }
+
+    /// <summary>Summenlinien, ggf. Einzellinien und Vergleichslinien in dieser Reihenfolge.</summary>
+    private void SerienAufbauen()
+    {
+        while (Serien.Count > 2)
+            Serien.RemoveAt(Serien.Count - 1);
+        if (StreamsZeigen)
+            foreach (var linie in _streamSerien.Values)
+                Serien.Add(linie);
+        foreach (var linie in _vergleichSerien)
+            Serien.Add(linie);
+    }
+
+    /// <summary>
+    /// Dünne Linie in einer Abstufung der Richtungsfarbe: Die Summe sticht hervor,
+    /// die Streams bleiben untereinander unterscheidbar (Stream 1 kräftig, spätere heller).
+    /// </summary>
+    private void StreamFarbenSetzen()
+    {
+        foreach (var ((richtung, index), linie) in _streamSerien)
+        {
+            var anzahl = _streamSerien.Keys.Count(k => k.Item1 == richtung);
+            var basis = richtung == Richtung.Senden ? _farbeSenden : _farbeEmpfangen;
+            var anteil = 0.6f * index / Math.Max(1, anzahl - 1); // 0 … 0,6 Weißanteil
+            byte Mischen(byte k) => (byte)(k + (255 - k) * anteil);
+            linie.Stroke = new SolidColorPaint(new SKColor(Mischen(basis.Red), Mischen(basis.Green), Mischen(basis.Blue), 200), 1.5f);
+            linie.Fill = null;
+        }
     }
 
     /// <summary>X-Achse so lang wie der längste angezeigte Lauf.</summary>
@@ -304,6 +350,27 @@ public partial class LiveViewModel : ViewModelBase
         // Intervalle sind nominal 1 s, real etwas länger (z. B. 3,0015 s). Auf ganze Sekunden runden,
         // sonst fällt der letzte Punkt aus der festen X-Achse und die Y-Skalierung ignoriert ihn.
         punkte.Add(new ObservablePoint(Math.Round(p.Sekunde), p.MbitProSekunde));
+
+        if (p.StreamBits is not { Count: > 1 and <= MaxStreamLinien } streams)
+            return;
+        var neu = false;
+        for (var i = 0; i < streams.Count; i++)
+        {
+            if (!_streamSerien.TryGetValue((p.Richtung, i), out var linie))
+            {
+                var name = $"{(p.Richtung == Richtung.Senden ? "↑" : "↓")} Stream {i + 1}";
+                linie = Linie(name, new ObservableCollection<ObservablePoint>());
+                _streamSerien[(p.Richtung, i)] = linie;
+                neu = true;
+            }
+            ((ObservableCollection<ObservablePoint>)linie.Values!).Add(new ObservablePoint(Math.Round(p.Sekunde), streams[i] / 1_000_000d));
+        }
+        if (neu)
+        {
+            HatStreams = true;
+            StreamFarbenSetzen();
+            SerienAufbauen();
+        }
     }
 
     private void KennzahlenAktualisieren()
@@ -375,6 +442,9 @@ public partial class LiveViewModel : ViewModelBase
         _empfangen.Clear();
         SendenPunkte.Clear();
         EmpfangenPunkte.Clear();
+        _streamSerien.Clear();
+        HatStreams = false;
+        SerienAufbauen();
         _anzeigeConfig = config;
         XAchseAnpassen();
         Fortschritt = 0;
@@ -396,6 +466,10 @@ public partial class LiveViewModel : ViewModelBase
             VergleichsFarben = vergleich;
             VergleichSetzen(_vergleich); // Vergleichslinien in neuen Farben neu aufbauen
         }
+
+        _farbeSenden = senden;
+        _farbeEmpfangen = empfangen;
+        StreamFarbenSetzen();
 
         foreach (var (serie, farbe) in new[] { (Serien[0], senden), (Serien[1], empfangen) })
         {

@@ -7,6 +7,8 @@
   "Dauer": "Dauer",
   "EinheitSekunden": "s",
   "Streams": "Streams",
+  "StreamsTipp": "Linie je Stream zeigen",
+  "StreamsNurSumme": "Über 16 Streams zeigt das Diagramm nur die Summe.",
   "ReverseTitel": "Reverse",
   "ReverseInfo": "Server sendet",
   "BidirTitel": "Bidirektional",

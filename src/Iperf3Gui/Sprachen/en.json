@@ -7,6 +7,8 @@
   "Dauer": "Duration",
   "EinheitSekunden": "s",
   "Streams": "Streams",
+  "StreamsTipp": "Show one line per stream",
+  "StreamsNurSumme": "Above 16 streams, the chart shows only the total.",
   "ReverseTitel": "Reverse",
   "ReverseInfo": "Server sends",
   "BidirTitel": "Bidirectional",

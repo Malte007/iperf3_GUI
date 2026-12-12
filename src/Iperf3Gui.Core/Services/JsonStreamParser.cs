@@ -51,9 +51,22 @@ public sealed class JsonStreamParser : IIperfParser
     private IntervallEreignis? Intervall(JsonElement data)
     {
         var punkte = new List<Messpunkt>();
-        if (data.TryGetProperty("sum", out var sum)) punkte.Add(Punkt(sum, "end"));
-        if (data.TryGetProperty("sum_bidir_reverse", out var rev)) punkte.Add(Punkt(rev, "end"));
+        if (data.TryGetProperty("sum", out var sum)) punkte.Add(MitStreams(Punkt(sum, "end"), sum, data));
+        if (data.TryGetProperty("sum_bidir_reverse", out var rev)) punkte.Add(MitStreams(Punkt(rev, "end"), rev, data));
         return punkte.Count > 0 ? new IntervallEreignis(punkte) : null;
+    }
+
+    /// <summary>Hängt die Einzelwerte der Streams an, die zur selben Seite wie die Summe gehören.</summary>
+    private static Messpunkt MitStreams(Messpunkt punkt, JsonElement summe, JsonElement data)
+    {
+        if (!data.TryGetProperty("streams", out var streams) || streams.ValueKind != JsonValueKind.Array)
+            return punkt;
+        var seite = summe.TryGetProperty("sender", out var s) ? s.ValueKind == JsonValueKind.True : (bool?)null;
+        var werte = streams.EnumerateArray()
+            .Where(st => seite is null || (st.TryGetProperty("sender", out var x) && (x.ValueKind == JsonValueKind.True) == seite))
+            .Select(st => Zahl(st, "bits_per_second") ?? 0)
+            .ToList();
+        return werte.Count > 1 ? punkt with { StreamBits = werte } : punkt;
     }
 
     private EndeEreignis Ende(JsonElement data)

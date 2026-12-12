@@ -24,9 +24,17 @@ public partial class MainViewModel : ViewModelBase
         Verlauf = verlauf;
         _auswahl = auswahl;
 
+        // Schalter „Streams“ merken
+        Live.StreamsZeigen = settings.Einstellungen.StreamsZeigen;
+
         // Export nur, wenn ein fertiger Lauf angezeigt wird
         Live.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(LiveViewModel.StreamsZeigen) && _settings.Einstellungen.StreamsZeigen != Live.StreamsZeigen)
+            {
+                _settings.Einstellungen.StreamsZeigen = Live.StreamsZeigen;
+                _settings.Speichern();
+            }
             if (e.PropertyName is nameof(LiveViewModel.AktuellesErgebnis) or nameof(LiveViewModel.Laeuft))
             {
                 ExportierenCommand.NotifyCanExecuteChanged();

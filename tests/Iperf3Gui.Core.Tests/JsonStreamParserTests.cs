@@ -104,4 +104,21 @@ public class JsonStreamParserTests
         Assert.Equal([853e6, 845e6, 873e6], Intervalle(e).Select(p => p.BitsProSekunde));
         Assert.Equal(846e6, Assert.Single(Assert.IsType<EndeEreignis>(e[^1]).Zusammenfassung).BitsProSekunde);
     }
+
+    [Fact]
+    public void Parallel_liefert_Werte_je_Stream()
+    {
+        var punkte = Parsen("tcp-parallel.jsonl").OfType<IntervallEreignis>().SelectMany(i => i.Punkte).ToList();
+
+        Assert.All(punkte, p => Assert.Equal(2, p.StreamBits!.Count));
+        Assert.Equal(376261925, punkte[0].StreamBits![0], 0);
+        Assert.All(punkte, p => Assert.InRange(p.StreamBits!.Sum() / p.BitsProSekunde, 0.999, 1.001));
+    }
+
+    [Fact]
+    public void Bidir_mit_einem_Stream_je_Richtung_hat_keine_Streamwerte()
+    {
+        var punkte = Parsen("tcp-bidir.jsonl").OfType<IntervallEreignis>().SelectMany(i => i.Punkte);
+        Assert.All(punkte, p => Assert.Null(p.StreamBits));
+    }
 }

@@ -76,6 +76,8 @@
               <TextBlock Classes="feldname" Text="{l:T Streams}" />
               <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Streams}" Minimum="1" Maximum="128" FormatString="0" />
             </Grid>
+            <TextBlock x:Name="NurSummeHinweis" Classes="klein einblenden" Margin="0,-6,0,0" TextWrapping="Wrap"
+                       Text="{l:T StreamsNurSumme}" IsVisible="{Binding Config.NurSummeHinweis}" />
 
             <Rectangle Height="1" Fill="{DynamicResource Trennlinie}" />
 
@@ -258,6 +260,11 @@
                 <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
                 <TextBlock Classes="klein" Text="{l:T Empfangen}" />
               </StackPanel>
+              <!-- Einzellinien je Stream ein-/ausblenden -->
+              <CheckBox x:Name="StreamsSchalter" Content="{l:T Streams}" FontSize="12" MinHeight="0" Margin="0,-6"
+                        Foreground="{DynamicResource TextSekundaer}"
+                        IsChecked="{Binding Live.StreamsZeigen}" IsVisible="{Binding Live.HatStreams}"
+                        ToolTip.Tip="{l:T StreamsTipp}" />
               <!-- Export des angezeigten Laufs -->
               <Button x:Name="ExportKnopf" Classes="link" Content="{l:T Export}" FontSize="12" Margin="8,-4,0,-4"
                       IsEnabled="{Binding ExportMoeglich}">

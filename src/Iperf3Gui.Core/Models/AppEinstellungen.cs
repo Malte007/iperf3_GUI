@@ -20,6 +20,9 @@ public sealed class AppEinstellungen
 
     /// <summary>Sprache der Oberfläche („de“, „en“); <c>null</c> = Systemsprache.</summary>
     public string? Sprache { get; set; }
+
+    /// <summary>Einzellinien je Stream im Diagramm zeigen.</summary>
+    public bool StreamsZeigen { get; set; }
 }
 
 /// <summary>Wahl der Darstellung.</summary>
