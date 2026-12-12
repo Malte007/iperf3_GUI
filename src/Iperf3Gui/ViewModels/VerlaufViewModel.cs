@@ -36,6 +36,9 @@ public partial class VerlaufEintrag(TestErgebnis ergebnis, Action geaendert) : O
     /// </summary>
     [ObservableProperty] private bool _kannVergleichen = true;
 
+    /// <summary>Lauf wird gerade angezeigt: Häkchen ausblenden.</summary>
+    [ObservableProperty] private bool _istAngezeigt;
+
     /// <summary>Linienfarbe im Diagramm, solange der Lauf verglichen wird.</summary>
     [ObservableProperty] private IBrush? _markierung;
 
@@ -133,6 +136,7 @@ public partial class VerlaufViewModel : ViewModelBase
             var e = Eintraege[i];
             var index = aktiv.IndexOf(e);
             var angezeigt = ReferenceEquals(e.Ergebnis, _live.AktuellesErgebnis);
+            e.IstAngezeigt = angezeigt;
             e.KannVergleichen = !angezeigt && (e.ImVergleich || aktiv.Count < LiveViewModel.MaxVergleiche);
             e.Markierung = index >= 0 && index < LiveViewModel.MaxVergleiche
                 ? new SolidColorBrush(Color.FromUInt32((uint)_live.VergleichsFarben[index]))

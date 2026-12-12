@@ -120,9 +120,11 @@
                    IsEnabled="{Binding !Live.Laeuft}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:VerlaufEintrag">
-                <Grid ColumnDefinitions="Auto,*,Auto">
+                <!-- Feste erste Spalte, damit ausgeblendete Häkchen die Texte nicht verschieben -->
+                <Grid ColumnDefinitions="28,*,Auto">
                   <CheckBox IsChecked="{Binding ImVergleich}" IsEnabled="{Binding KannVergleichen}"
-                            MinWidth="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                            IsVisible="{Binding !IstAngezeigt}"
+                            MinWidth="0" Padding="0" VerticalAlignment="Center"
                             ToolTip.Tip="Im Diagramm vergleichen"
                             ToolTip.ShowOnDisabled="True" />
                   <StackPanel Grid.Column="1" Spacing="1">

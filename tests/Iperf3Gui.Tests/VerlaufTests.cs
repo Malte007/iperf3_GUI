@@ -131,6 +131,8 @@ public sealed class VerlaufTests : IDisposable
         TestHilfe.Rendern();
         Assert.False(e[1].ImVergleich);
         Assert.False(e[1].KannVergleichen);
+        Assert.True(e[1].IstAngezeigt);
+        Assert.False(e[0].IstAngezeigt);
         Assert.True(e[0].KannVergleichen);
         Assert.Equal(2, vm.Live.Serien.Count);
     }
