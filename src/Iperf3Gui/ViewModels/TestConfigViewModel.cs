@@ -18,7 +18,12 @@ public partial class TestConfigViewModel : ViewModelBase
     [ObservableProperty] private string _host = "";
     [ObservableProperty] private decimal? _port = 5201;
     [ObservableProperty] private decimal? _dauer = 10;
-    [ObservableProperty] private decimal? _streams = 1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NurSummeHinweis))]
+    private decimal? _streams = 1;
+
+    /// <summary>Mehr Streams als Einzellinien möglich: Hinweis unter dem Feld zeigen.</summary>
+    public bool NurSummeHinweis => Streams > LiveViewModel.MaxStreamLinien;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IstUdp))]

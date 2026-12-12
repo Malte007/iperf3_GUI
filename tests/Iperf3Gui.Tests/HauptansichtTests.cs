@@ -153,6 +153,25 @@ public class HauptansichtTests
     }
 
     [AvaloniaFact]
+    public void Hinweis_bei_mehr_Streams_als_Einzellinien()
+    {
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit));
+        using var _ = s;
+        var vm = Vm(f);
+
+        vm.Config.Streams = LiveViewModel.MaxStreamLinien;
+        TestHilfe.Rendern();
+        Assert.False(f.NurSummeHinweis.IsVisible);
+
+        vm.Config.Streams = LiveViewModel.MaxStreamLinien + 1;
+        TestHilfe.Rendern();
+        Assert.True(f.NurSummeHinweis.IsVisible);
+        Assert.Contains("32", f.NurSummeHinweis.Text);
+        using var frame = f.CaptureRenderedFrame()!;
+        Screenshot.Speichern(frame, "hinweis-nur-summe.png");
+    }
+
+    [AvaloniaFact]
     public async Task Udp_Reverse_zeigt_Jitter_und_Verlust()
     {
         var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: new DateiRunner("3.22.1/udp-reverse.jsonl"));

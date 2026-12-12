@@ -30,7 +30,7 @@ public partial class LiveViewModel : ViewModelBase
     public const int MaxVergleiche = 3;
 
     /// <summary>Bis zu so vielen Streams je Richtung gibt es Einzellinien, darüber nur die Summe.</summary>
-    public const int MaxStreamLinien = 8;
+    public const int MaxStreamLinien = 32;
 
     // Einzellinien je (Richtung, Stream-Nr.) und Vergleichslinien; Serien wird daraus zusammengesetzt
     private readonly SortedDictionary<(Richtung, int), LineSeries<ObservablePoint>> _streamSerien = [];

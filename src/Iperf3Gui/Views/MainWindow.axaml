@@ -76,6 +76,8 @@
               <TextBlock Classes="feldname" Text="{l:T Streams}" />
               <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Streams}" Minimum="1" Maximum="128" FormatString="0" />
             </Grid>
+            <TextBlock x:Name="NurSummeHinweis" Classes="klein einblenden" Margin="0,-6,0,0" TextWrapping="Wrap"
+                       Text="{l:T StreamsNurSumme}" IsVisible="{Binding Config.NurSummeHinweis}" />
 
             <Rectangle Height="1" Fill="{DynamicResource Trennlinie}" />
 
