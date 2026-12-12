@@ -100,6 +100,8 @@ internal static class TestHilfe
             if (runner is not null)
                 s.AddSingleton(runner);
         });
+        // Tests prüfen deutsche Texte, sofern nicht anders eingestellt
+        Lokalisierung.Instanz.Setzen((settings?.Einstellungen.Sprache) ?? "de");
         var fenster = services.GetRequiredService<MainWindow>();
         fenster.Show();
         Rendern();

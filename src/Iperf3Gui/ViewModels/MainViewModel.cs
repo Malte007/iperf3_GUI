@@ -1,4 +1,6 @@
 using System.Text;
+using Avalonia;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.Input;
 using Iperf3Gui.Core.Models;
 using Iperf3Gui.Core.Services;
@@ -10,10 +12,12 @@ namespace Iperf3Gui.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly IDateiAuswahl _auswahl;
+    private readonly ISettingsService _settings;
 
     public MainViewModel(StartViewModel start, TestConfigViewModel config, LiveViewModel live,
-        VerlaufViewModel verlauf, IDateiAuswahl auswahl)
+        VerlaufViewModel verlauf, IDateiAuswahl auswahl, ISettingsService settings)
     {
+        _settings = settings;
         Start = start;
         Config = config;
         Live = live;
@@ -50,6 +54,65 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Gespeicherte Läufe.</summary>
     public VerlaufViewModel Verlauf { get; }
 
+    // ---- Darstellung und Sprache (Kopfzeile) ----
+
+    /// <summary>Aktuelle Darstellung; Änderung wirkt sofort und wird gespeichert.</summary>
+    public ThemeWahl Theme
+    {
+        get => _settings.Einstellungen.Theme;
+        set
+        {
+            if (value == Theme) return;
+            _settings.Einstellungen.Theme = value;
+            _settings.Speichern();
+            ThemeAnwenden(value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ThemeSystem));
+            OnPropertyChanged(nameof(ThemeHell));
+            OnPropertyChanged(nameof(ThemeDunkel));
+        }
+    }
+
+    // Für die Radio-Menüeinträge
+    public bool ThemeSystem { get => Theme == ThemeWahl.System; set { if (value) Theme = ThemeWahl.System; } }
+    public bool ThemeHell { get => Theme == ThemeWahl.Hell; set { if (value) Theme = ThemeWahl.Hell; } }
+    public bool ThemeDunkel { get => Theme == ThemeWahl.Dunkel; set { if (value) Theme = ThemeWahl.Dunkel; } }
+
+    /// <summary>Setzt die Theme-Variante der Anwendung (System folgt dem Betriebssystem).</summary>
+    public static void ThemeAnwenden(ThemeWahl wahl)
+    {
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = wahl switch
+            {
+                ThemeWahl.Hell => ThemeVariant.Light,
+                ThemeWahl.Dunkel => ThemeVariant.Dark,
+                _ => ThemeVariant.Default,
+            };
+    }
+
+    /// <summary>Deutsch aktiv (Segment DE/EN); Änderung wirkt sofort und wird gespeichert.</summary>
+    public bool IstDeutsch
+    {
+        get => Lokalisierung.Instanz.Sprache == "de";
+        set => SpracheSetzen(value ? "de" : "en");
+    }
+
+    public bool IstEnglisch
+    {
+        get => !IstDeutsch;
+        set => SpracheSetzen(value ? "en" : "de");
+    }
+
+    private void SpracheSetzen(string code)
+    {
+        if (Lokalisierung.Instanz.Sprache == code) return;
+        _settings.Einstellungen.Sprache = code;
+        _settings.Speichern();
+        Lokalisierung.Instanz.Setzen(code);
+        OnPropertyChanged(nameof(IstDeutsch));
+        OnPropertyChanged(nameof(IstEnglisch));
+    }
+
     /// <summary>Vom Fenster gesetzt: speichert die Diagramm-Karte als PNG unter dem Pfad.</summary>
     public Action<string>? DiagrammAlsPng { get; set; }
 
@@ -77,11 +140,12 @@ public partial class MainViewModel : ViewModelBase
                 case "json": await File.WriteAllTextAsync(pfad, Export.AlsJson(ergebnis)); break;
                 case "png": DiagrammAlsPng?.Invoke(pfad); break;
             }
-            Live.StatusMelden($"Exportiert: {Path.GetFileName(pfad)}");
+            var name = Path.GetFileName(pfad);
+            Live.StatusMelden(() => Lokalisierung.Instanz.T("StatusExportiert", name));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Live.StatusMelden("Export fehlgeschlagen.", fehler: true);
+            Live.StatusMelden(() => Lokalisierung.Instanz["StatusExportFehler"], fehler: true);
         }
     }
 

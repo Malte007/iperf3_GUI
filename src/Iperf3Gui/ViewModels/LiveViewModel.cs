@@ -7,6 +7,7 @@ using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
+using Iperf3Gui.Services;
 using SkiaSharp;
 
 namespace Iperf3Gui.ViewModels;
@@ -46,9 +47,11 @@ public partial class LiveViewModel : ViewModelBase
 
         Serien =
         [
-            Linie("Senden", SendenPunkte),
-            Linie("Empfangen", EmpfangenPunkte),
+            Linie(L["Senden"], SendenPunkte),
+            Linie(L["Empfangen"], EmpfangenPunkte),
         ];
+        TexteSetzen();
+        L.SpracheGeaendert += SpracheGewechselt;
 
         // Start-Knopf erst aktiv, wenn iperf3 da ist und ein Host eingetragen ist
         _start.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(StartViewModel.Status)) StartStopCommand.NotifyCanExecuteChanged(); };
@@ -60,17 +63,46 @@ public partial class LiveViewModel : ViewModelBase
     /// <summary>Index 0/1: aktueller Lauf (Senden/Empfangen), danach Vergleichsläufe.</summary>
     public ObservableCollection<ISeries> Serien { get; }
 
-    public Axis[] XAchsen { get; } = [new Axis { Name = "Zeit (s)", MinLimit = 0, MaxLimit = 10, MinStep = 1 }];
-    public Axis[] YAchsen { get; } = [new Axis { Name = "Mbit/s", MinLimit = 0 }];
+    public Axis[] XAchsen { get; } = [new Axis { MinLimit = 0, MaxLimit = 10, MinStep = 1 }];
+    public Axis[] YAchsen { get; } = [new Axis { MinLimit = 0 }];
+
+    private static Lokalisierung L => Lokalisierung.Instanz;
+
+    // Erzeugt die aktuelle Statusmeldung; bei Sprachwechsel neu ausgewertet
+    private Func<string> _meldung = () => L["StatusBereit"];
+
+    /// <summary>Achsen- und Seriennamen in der aktiven Sprache.</summary>
+    private void TexteSetzen()
+    {
+        XAchsen[0].Name = L["AchseZeit"];
+        YAchsen[0].Name = L["EinheitMbit"];
+        Serien[0].Name = L["Senden"];
+        Serien[1].Name = L["Empfangen"];
+    }
+
+    /// <summary>Sprache gewechselt: Texte und (bei angezeigtem Lauf) Zahlenformate auffrischen.</summary>
+    private void SpracheGewechselt()
+    {
+        TexteSetzen();
+        OnPropertyChanged(nameof(StartStopText));
+        var meldung = _meldung;
+        var fehler = IstFehler;
+        if (!Laeuft && AktuellesErgebnis is { } e)
+        {
+            Anzeigen(e);
+            VergleichSetzen(_vergleich);
+        }
+        Melden(meldung, fehler);
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopText))]
     private bool _laeuft;
 
-    public string StartStopText => Laeuft ? "Stopp" : "Start";
+    public string StartStopText => Laeuft ? L["Stopp"] : L["Start"];
 
     /// <summary>Kurze Statusmeldung unter dem Diagramm.</summary>
-    [ObservableProperty] private string _statusText = "Bereit";
+    [ObservableProperty] private string _statusText = Lokalisierung.Instanz["StatusBereit"];
 
     [ObservableProperty] private bool _istFehler;
 
@@ -114,7 +146,8 @@ public partial class LiveViewModel : ViewModelBase
         var fehler = IperfArgumente.Pruefen(config, version);
         if (fehler.Count > 0)
         {
-            Melden(fehler[0], fehler: true);
+            var h = fehler[0];
+            Melden(() => L.T(h.Schluessel, h.Werte), fehler: true);
             return;
         }
 
@@ -124,7 +157,7 @@ public partial class LiveViewModel : ViewModelBase
         var startZeit = DateTimeOffset.Now;
         Laeuft = true;
         _config.Bearbeitbar = false;
-        Melden("Verbinde …");
+        Melden(() => L["StatusVerbinde"]);
         _cts = new CancellationTokenSource();
 
         try
@@ -184,7 +217,7 @@ public partial class LiveViewModel : ViewModelBase
         ZusammenfassungAnzeigen(ergebnis.Zusammenfassung);
         Fortschritt = 100;
         AktuellesErgebnis = ergebnis;
-        Melden($"Lauf vom {ergebnis.Zeitpunkt:dd.MM. HH:mm}");
+        Melden(() => L.T("StatusLaufVom", ergebnis.Zeitpunkt.ToString(L["DatumKurz"])));
     }
 
     /// <summary>Legt bis zu <see cref="MaxVergleiche"/> Läufe gestrichelt über das Diagramm.</summary>
@@ -221,7 +254,8 @@ public partial class LiveViewModel : ViewModelBase
         {
             for (var s = WarteSekunden; s > 0; s--)
             {
-                Melden($"Server belegt · neuer Versuch in {s} s ({versuch}/{MaxNeueVersuche})");
+                var rest = s;
+                Melden(() => L.T("StatusBelegtCountdown", rest, versuch, MaxNeueVersuche));
                 await Task.Delay(TimeSpan.FromSeconds(1), ct);
             }
         }
@@ -230,7 +264,7 @@ public partial class LiveViewModel : ViewModelBase
             return false;
         }
         if (ct.IsCancellationRequested) return false;
-        Melden("Verbinde …");
+        Melden(() => L["StatusVerbinde"]);
         return true;
     }
 
@@ -242,7 +276,7 @@ public partial class LiveViewModel : ViewModelBase
         switch (e)
         {
             case VerbundenEreignis:
-                Melden("Läuft …");
+                Melden(() => L["StatusLaeuft"]);
                 break;
 
             case IntervallEreignis i:
@@ -258,7 +292,7 @@ public partial class LiveViewModel : ViewModelBase
                 break;
 
             case FehlerEreignis f:
-                Melden(Fehlertext(f), fehler: f.Art != FehlerArt.Gestoppt);
+                Melden(() => Fehlertext(f), fehler: f.Art != FehlerArt.Gestoppt);
                 break;
         }
     }
@@ -308,27 +342,30 @@ public partial class LiveViewModel : ViewModelBase
             if (p.VerlustProzent is { } v) Verlust = Einheiten.Prozent(v);
         }
 
-        var teile = summe.Select(p => (p.Richtung == Richtung.Senden ? "↑ " : "↓ ") + Einheiten.Rate(p.BitsProSekunde));
-        Melden("Fertig · " + string.Join("  ", teile));
+        Melden(() => L.T("StatusFertig", string.Join("  ",
+            summe.Select(p => (p.Richtung == Richtung.Senden ? "↑ " : "↓ ") + Einheiten.Rate(p.BitsProSekunde)))));
     }
 
     private static string Fehlertext(FehlerEreignis f) => f.Art switch
     {
-        FehlerArt.NichtErreichbar => "Server nicht erreichbar.",
-        FehlerArt.HostUnbekannt => "Host unbekannt.",
-        FehlerArt.Zeitueberschreitung => "Server antwortet nicht.",
-        FehlerArt.ServerBelegt => "Server belegt. Später erneut versuchen.",
-        FehlerArt.Abbruch => "Verbindung abgebrochen.",
-        FehlerArt.Gestoppt => "Gestoppt.",
-        _ => f.Meldung,
+        FehlerArt.NichtErreichbar => L["FehlerNichtErreichbar"],
+        FehlerArt.HostUnbekannt => L["FehlerHostUnbekannt"],
+        FehlerArt.Zeitueberschreitung => L["FehlerZeitueberschreitung"],
+        FehlerArt.ServerBelegt => L["FehlerServerBelegt"],
+        FehlerArt.Abbruch => L["FehlerAbbruch"],
+        FehlerArt.Gestoppt => L["FehlerGestoppt"],
+        FehlerArt.UnerwartetBeendet => L.T("FehlerUnerwartetBeendet", f.Meldung),
+        _ => L.T("FehlerIperf", f.Meldung), // Originaltext von iperf3 (Englisch)
     };
 
     /// <summary>Meldung von außen (z. B. Export) in der Statuszeile anzeigen.</summary>
-    public void StatusMelden(string text, bool fehler = false) => Melden(text, fehler);
+    public void StatusMelden(Func<string> text, bool fehler = false) => Melden(text, fehler);
 
-    private void Melden(string text, bool fehler = false)
+    /// <summary>Setzt die Statusmeldung; der Text wird bei Sprachwechsel neu erzeugt.</summary>
+    private void Melden(Func<string> text, bool fehler = false)
     {
-        StatusText = text;
+        _meldung = text;
+        StatusText = text();
         IstFehler = fehler;
     }
 

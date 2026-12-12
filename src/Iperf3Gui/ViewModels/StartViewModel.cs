@@ -10,8 +10,31 @@ namespace Iperf3Gui.ViewModels;
 /// Start-Check: sucht iperf3 und steuert das Overlay, das bei fehlendem oder
 /// veraltetem iperf3 über dem Hauptbildschirm liegt.
 /// </summary>
-public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAuswahl, IUmgebung umgebung, ISettingsService settings) : ViewModelBase
+public partial class StartViewModel : ViewModelBase
 {
+    private readonly IIperfLocator locator;
+    private readonly IDateiAuswahl dateiAuswahl;
+    private readonly IUmgebung umgebung;
+    private readonly ISettingsService settings;
+
+    public StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAuswahl, IUmgebung umgebung, ISettingsService settings)
+    {
+        this.locator = locator;
+        this.dateiAuswahl = dateiAuswahl;
+        this.umgebung = umgebung;
+        this.settings = settings;
+
+        // Sprachwechsel: zusammengesetzte Texte neu melden
+        L.SpracheGeaendert += () =>
+        {
+            OnPropertyChanged(nameof(Titel));
+            OnPropertyChanged(nameof(Text));
+            OnPropertyChanged(nameof(StatusZeile));
+        };
+    }
+
+    private static Lokalisierung L => Lokalisierung.Instanz;
+
     /// <summary>Letztes Prüfergebnis; <c>null</c>, solange noch geprüft wird.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OverlaySichtbar), nameof(Titel), nameof(Text), nameof(KannFortfahren),
@@ -42,20 +65,20 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
 
     public bool ZeigeInstallHinweis => Status is { Nutzbar: false } or { Zustand: IperfZustand.Veraltet };
 
-    public string Titel => PrueftGerade ? "Suche iperf3 …" : Status?.Zustand switch
+    public string Titel => PrueftGerade ? L["StartSuche"] : Status?.Zustand switch
     {
-        IperfZustand.Veraltet => "iperf3 veraltet",
-        IperfZustand.PfadUngueltig => "iperf3-Pfad ungültig",
-        IperfZustand.NichtGefunden => "iperf3 nicht gefunden",
+        IperfZustand.Veraltet => L["StartVeraltetTitel"],
+        IperfZustand.PfadUngueltig => L["StartPfadTitel"],
+        IperfZustand.NichtGefunden => L["StartFehltTitel"],
         _ => "",
     };
 
     public string Text => PrueftGerade ? "" : Status switch
     {
         { Zustand: IperfZustand.Veraltet, Version: var v } =>
-            $"Version {v} gefunden, empfohlen ab {IperfVersion.Empfohlen}. Läuft mit Einschränkungen.",
-        { Zustand: IperfZustand.PfadUngueltig } => "Gespeicherter Pfad existiert nicht mehr. Bitte iperf3 auswählen oder installieren.",
-        { Zustand: IperfZustand.NichtGefunden } => "Bitte iperf3 auswählen oder installieren.",
+            L.T("StartVeraltetText", v, IperfVersion.Empfohlen),
+        { Zustand: IperfZustand.PfadUngueltig } => L["StartPfadText"],
+        { Zustand: IperfZustand.NichtGefunden } => L["StartFehltText"],
         _ => "",
     };
 
@@ -68,7 +91,7 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
     };
 
     /// <summary>Kurzinfo für die Statuszeile des Hauptfensters.</summary>
-    public string StatusZeile => Status is { Nutzbar: true } s ? $"iperf3 {s.Version} · {s.Pfad}" : "iperf3 nicht verfügbar";
+    public string StatusZeile => Status is { Nutzbar: true } s ? $"iperf3 {s.Version} · {s.Pfad}" : L["StatusNichtVerfuegbar"];
 
     /// <summary>Sucht iperf3 (beim Start und über „Erneut prüfen“).</summary>
     [RelayCommand]

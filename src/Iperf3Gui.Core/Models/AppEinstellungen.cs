@@ -14,4 +14,13 @@ public sealed class AppEinstellungen
 
     /// <summary>Zuletzt genutzte Testeinstellungen (Host, Optionen), beim Start wiederhergestellt.</summary>
     public TestConfig? LetzteKonfiguration { get; set; }
+
+    /// <summary>Darstellung: System, Hell oder Dunkel.</summary>
+    public ThemeWahl Theme { get; set; } = ThemeWahl.System;
+
+    /// <summary>Sprache der Oberfläche („de“, „en“); <c>null</c> = Systemsprache.</summary>
+    public string? Sprache { get; set; }
 }
+
+/// <summary>Wahl der Darstellung.</summary>
+public enum ThemeWahl { System, Hell, Dunkel }

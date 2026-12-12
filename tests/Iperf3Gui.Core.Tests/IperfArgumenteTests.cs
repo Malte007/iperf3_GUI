@@ -52,8 +52,12 @@ public class IperfArgumenteTests
             new TestConfig { Host = host, Port = port, DauerSekunden = dauer, Streams = streams, Reverse = rev, Bidirektional = bidir }, Neu));
 
     [Fact]
-    public void Bidir_braucht_37() =>
-        Assert.Single(IperfArgumente.Pruefen(new TestConfig { Host = "h", Bidirektional = true }, new IperfVersion(3, 6, 0)));
+    public void Bidir_braucht_37()
+    {
+        var h = Assert.Single(IperfArgumente.Pruefen(new TestConfig { Host = "h", Bidirektional = true }, new IperfVersion(3, 6, 0)));
+        Assert.Equal("PruefenBidirVersion", h.Schluessel);
+        Assert.Equal(["3.7"], h.Werte);
+    }
 
     [Fact]
     public void Gueltige_Konfiguration_ohne_Fehler() =>
