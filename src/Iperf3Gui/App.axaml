@@ -3,7 +3,15 @@
              x:Class="Iperf3Gui.App"
              RequestedThemeVariant="Default">
   <!-- "Default" folgt dem Hell/Dunkel-Modus des Betriebssystems -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Iperf3Gui/Styles/Farben.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://Iperf3Gui/Styles/Stile.axaml" />
   </Application.Styles>
 </Application>

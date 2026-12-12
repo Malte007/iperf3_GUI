@@ -6,6 +6,8 @@ using Iperf3Gui.Core.Services;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using SkiaSharp;
 
 namespace Iperf3Gui.ViewModels;
 
@@ -221,6 +223,30 @@ public partial class LiveViewModel : ViewModelBase
         ZeigeEmpfangen = config.Reverse || config.Bidirektional;
         Retransmits = config.Protokoll == Protokoll.Tcp ? "–" : null;
         Jitter = Verlust = config.Protokoll == Protokoll.Udp ? "–" : null;
+    }
+
+    /// <summary>
+    /// Setzt die Diagrammfarben passend zum Theme: Linie in Richtungsfarbe mit Farbverlauf darunter,
+    /// Achsen und Raster dezent.
+    /// </summary>
+    public void FarbenSetzen(SKColor senden, SKColor empfangen, SKColor text, SKColor raster)
+    {
+        foreach (var (serie, farbe) in new[] { (Serien[0], senden), (Serien[1], empfangen) })
+        {
+            var linie = (LineSeries<ObservablePoint>)serie;
+            linie.Stroke = new SolidColorPaint(farbe, 3);
+            linie.Fill = new LinearGradientPaint([farbe.WithAlpha(90), farbe.WithAlpha(0)], new SKPoint(0.5f, 0), new SKPoint(0.5f, 1));
+        }
+
+        foreach (var achse in XAchsen.Concat(YAchsen))
+        {
+            achse.LabelsPaint = new SolidColorPaint(text);
+            achse.NamePaint = new SolidColorPaint(text);
+            achse.TextSize = 12;
+            achse.NameTextSize = 12;
+        }
+        YAchsen[0].SeparatorsPaint = new SolidColorPaint(raster, 1);
+        XAchsen[0].SeparatorsPaint = null;
     }
 
     private static LineSeries<ObservablePoint> Linie(string name, ObservableCollection<ObservablePoint> werte) => new()

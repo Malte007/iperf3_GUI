@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Styling;
 using Avalonia.Headless.XUnit;
 using Iperf3Gui.Core.Models;
 using Iperf3Gui.ViewModels;
@@ -181,5 +183,31 @@ public class HauptansichtTests
         Assert.Equal(30, c.Dauer);
         Assert.True(c.IstUdp);
         Assert.Equal("192.0.2.1", f.HostEingabe.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task Dunkles_Theme_mit_Erweitert()
+    {
+        Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+        try
+        {
+            var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: new DateiRunner("3.22.1/tcp-bidir.jsonl"));
+            using var _ = s;
+            var vm = Vm(f);
+            vm.Config.Host = "192.0.2.1";
+            vm.Config.Dauer = 3;
+            vm.Config.Bidirektional = true;
+            f.ErweitertKnopf.IsChecked = true;
+
+            await StartenUndWarten(vm);
+
+            Assert.Equal(ThemeVariant.Dark, f.ActualThemeVariant);
+            using var frame = f.CaptureRenderedFrame()!;
+            Screenshot.Speichern(frame, "hauptansicht-dunkel.png");
+        }
+        finally
+        {
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+        }
     }
 }
