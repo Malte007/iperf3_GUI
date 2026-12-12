@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Iperf3Gui.Core.Services;
+using Iperf3Gui.Services;
 using Iperf3Gui.ViewModels;
 using Iperf3Gui.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,11 +28,27 @@ public partial class App : Application
     }
 
     /// <summary>Registriert Services, ViewModels und Views.</summary>
-    internal static ServiceProvider ConfigureServices()
+    /// <param name="anpassen">Optional: Registrierungen ersetzen (z. B. Fakes in Tests).</param>
+    internal static ServiceProvider ConfigureServices(Action<IServiceCollection>? anpassen = null)
     {
         var services = new ServiceCollection();
+
+        // Core-Services
+        services.AddSingleton<ISettingsService>(_ => new JsonSettingsService());
+        services.AddSingleton<IUmgebung, SystemUmgebung>();
+        services.AddSingleton<IProzessStarter, ProzessStarter>();
+        services.AddSingleton<IIperfLocator, IperfLocator>();
+
+        // UI-Services: Dateiauswahl braucht das aktuelle Hauptfenster
+        services.AddSingleton<IDateiAuswahl>(_ => new DateiAuswahl(() =>
+            (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
+
+        // ViewModels und Views
+        services.AddSingleton<StartViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
+
+        anpassen?.Invoke(services);
         return services.BuildServiceProvider();
     }
 }
