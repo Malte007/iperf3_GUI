@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Logik ohne UI-Bezug: Modelle, Services, Parser -->
+  <PropertyGroup>
+    <RootNamespace>Iperf3Gui.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

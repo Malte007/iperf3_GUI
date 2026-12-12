@@ -1,0 +1,322 @@
+# Baut Iperf3Gui (Avalonia) für Windows, macOS und Linux und legt ein Release an (GitHub oder Gitea).
+# Start: Tag vX.Y.Z pushen (z. B. v0.1.0, Vorabversion v0.2.0-beta) oder von Hand unter "Actions" (dann nur Build, kein Release).
+# Pull Requests und normale Pushes lösen bewusst keinen Build aus.
+# Signierung macOS: siehe packaging/README.md; ohne Secrets wird nur ad-hoc signiert.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]           # nur Release- und Beta-Tags
+  workflow_dispatch:      # Knopf "Run workflow" im Actions-Tab
+
+permissions:
+  contents: write          # nötig, um das Release anzulegen
+
+env:
+  PROJECT: src/Iperf3Gui/Iperf3Gui.csproj
+  APP: Iperf3Gui
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  # 1) Version aus dem Tag lesen und prüfen (v0.1.0 -> 0.1.0)
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::Tag '$GITHUB_REF_NAME' hat kein gültiges Format. Richtig ist z. B. v0.1.0 oder v0.2.0-beta."
+              exit 1
+            fi
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-dev" >> "$GITHUB_OUTPUT"
+          fi
+      # GitHub: Release schon jetzt als Entwurf anlegen, die Build-Jobs laden ihre Dateien direkt hinein.
+      # So braucht ein Release keine Actions-Artefakte (deren Speicherkontingent ist schnell voll).
+      # Gibt es den Entwurf schon (erneuter Lauf), bleibt er stehen.
+      - name: Release-Entwurf anlegen
+        if: github.ref_type == 'tag' && github.server_url == 'https://github.com'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          # Vorabversionen (z. B. v0.2.0-beta) als solche markieren
+          opt=""; [[ "$VERSION" == *-* ]] && opt="--prerelease"
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
+              --title "Iperf3Gui $VERSION" --generate-notes $opt
+
+      # Plattformen für den Build. Fehlt auf einem Server ein Runner (z. B. Windows auf Gitea),
+      # dort die Variable SKIP_TARGETS setzen, z. B. "win-x64" (mehrere mit Komma). Ohne Variable wird alles gebaut.
+      # osx-x64 (Intel-Mac) baut auch ein Apple-Silicon-Mac mit.
+      - id: m
+        env:
+          SKIP: ${{ vars.SKIP_TARGETS }}
+        run: |
+          items=()
+          for e in win-x64:windows-latest osx-x64:macos-latest osx-arm64:macos-latest linux-x64:ubuntu-latest; do
+            rid=${e%%:*}; os=${e#*:}
+            if [[ " ${SKIP//,/ } " == *" $rid "* ]]; then echo "::notice::$rid wird übersprungen (SKIP_TARGETS)."; continue; fi
+            items+=("{\"rid\":\"$rid\",\"os\":\"$os\"}")
+          done
+          (IFS=,; echo "matrix={\"include\":[${items[*]}]}") >> "$GITHUB_OUTPUT"
+
+  # 2) App je Plattform bauen, alle parallel
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.version.outputs.matrix) }}   # Liste aus Job "version"
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash        # gleiche Befehle auf allen Systemen
+    steps:
+      # Gitea-Windows-Runner (Host-Modus): checkout@v7 verliert dort den Token
+      # ("could not read Username"), checkout@v4 schreibt ihn direkt ins Repo.
+      - uses: actions/checkout@v7
+        if: github.server_url == 'https://github.com'
+      - uses: actions/checkout@v4
+        if: github.server_url != 'https://github.com'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Tests auf jeder Plattform, bevor gepackt wird
+      - name: Testen
+        run: dotnet test -c Release
+
+      # self-contained: .NET steckt im Paket, der Ziel-PC braucht nichts installiert.
+      # DebugType=none: keine .pdb-Dateien; nur deutsche und englische Sprachdateien.
+      - name: Veröffentlichen
+        run: >
+          dotnet publish "$PROJECT" -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:Version=$VERSION -p:DebugType=none -p:GenerateDocumentationFile=false
+          "-p:SatelliteResourceLanguages=de%3Ben"
+          -o "publish/$APP"
+
+      # Was übrig bleibt und das Programm nicht braucht: Debug-Symbole aus NuGet-Paketen
+      # (SkiaSharp/HarfBuzz bringen allein rund 100 MB mit), XML-Doku und das Absturz-Dump-Werkzeug.
+      - name: Unnötige Dateien entfernen
+        run: |
+          find "publish/$APP" \( -name '*.pdb' -o -name '*.xml' -o -name '*.dbg' -o -name '*.dSYM' \) -prune -exec rm -rf {} +
+          rm -f "publish/$APP/createdump" "publish/$APP/createdump.exe"
+          du -sh "publish/$APP"
+
+      # ---------- Windows: Setup-Datei mit Inno Setup ----------
+      - name: Windows-Setup bauen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Inno Setup suchen, sonst über Chocolatey nachinstallieren
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          }
+          # Windows-Dateiversion erlaubt nur Zahlen: 0.1.0-beta -> 0.1.0
+          $v = $env:VERSION -replace '-.*$', ''
+          & $iscc.FullName "/DAppVersion=$v" "/DFileVersion=$env:VERSION" "/DSourceDir=$PWD\publish\$env:APP" "/DOutputDir=$PWD\dist" packaging\windows\Iperf3Gui.iss 2>&1 | Out-Host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Zusätzlich eine ZIP-Version ohne Installation
+          # 7z fehlt evtl. auf eigenen Runnern, dann PowerShell-Bordmittel
+          $zip = "dist\$env:APP-$env:VERSION-win-x64-portable.zip"
+          if (Get-Command 7z -ErrorAction SilentlyContinue) { 7z a -tzip $zip ".\publish\$env:APP" | Out-Null }
+          else { Compress-Archive -Path ".\publish\$env:APP" -DestinationPath $zip }
+
+      # ---------- macOS: App-Bundle, Signierung, Notarisierung ----------
+      - name: macOS-App bauen
+        if: runner.os == 'macOS'
+        run: |
+          bundle="publish/Iperf3Gui.app"
+          mkdir -p "$bundle/Contents/Resources"
+          mv "publish/$APP" "$bundle/Contents/MacOS"
+          # Icon kommt in M8 dazu; bis dahin ohne
+          if [[ -f packaging/macos/Iperf3Gui.icns ]]; then cp packaging/macos/Iperf3Gui.icns "$bundle/Contents/Resources/"; fi
+          sed "s/VERSION/${VERSION%%-*}/g" packaging/macos/Info.plist > "$bundle/Contents/Info.plist"
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+
+      # Zertifikat "Developer ID Application" in einen temporären Schlüsselbund laden.
+      # Fehlt das Secret, wird nur ad-hoc signiert (startet nach Rechtsklick > Öffnen).
+      - name: macOS-Zertifikat laden
+        if: runner.os == 'macOS'
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [[ -z "$CERT_P12" ]]; then
+            echo "::warning::Secret MACOS_CERTIFICATE_P12 fehlt, macOS-App wird nur ad-hoc signiert."
+            echo "SIGN_ID=-" >> "$GITHUB_ENV"; exit 0
+          fi
+          kc="$RUNNER_TEMP/signing.keychain-db"; kcpw="$(uuidgen)"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple: -k "$kcpw" "$kc" >/dev/null
+          # Suchliste merken (eigener Mac als Runner: wird beim Aufräumen wiederhergestellt)
+          security list-keychains -d user | tr -d '"' > "$RUNNER_TEMP/keychains.orig"
+          security list-keychains -d user -s "$kc" $(cat "$RUNNER_TEMP/keychains.orig")
+          rm "$RUNNER_TEMP/cert.p12"
+          # Zertifikat über seinen SHA-1-Fingerabdruck und nur aus diesem Schlüsselbund wählen.
+          # Der Name allein ist mehrdeutig, wenn dasselbe Zertifikat auf dem Runner-Mac schon installiert ist.
+          id=$(security find-identity -v -p codesigning "$kc" | grep -m1 'Developer ID Application' | awk '{print $2}')
+          [[ -z "$id" ]] && { echo "::error::Im Zertifikat steckt keine 'Developer ID Application'-Identität."; exit 1; }
+          echo "SIGN_ID=$id" >> "$GITHUB_ENV"
+          echo "SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+
+      # Jede Datei im Programmordner einzeln signieren, dann das Bundle (Hardened Runtime für die Notarisierung).
+      # Vorgehen wie in der Avalonia-Doku zur macOS-Verteilung.
+      - name: macOS-App signieren
+        if: runner.os == 'macOS'
+        run: |
+          opts=(--force --sign "$SIGN_ID")
+          [[ "$SIGN_ID" != "-" ]] && opts+=(--keychain "$SIGN_KEYCHAIN" --timestamp --options runtime --entitlements packaging/macos/Entitlements.plist)
+          # Erst alle Bibliotheken, die Startdatei zuletzt: Sie prüft beim Signieren die Dateien neben sich
+          find "$BUNDLE/Contents/MacOS" -type f ! -name "$APP" -print0 | xargs -0 -n1 codesign "${opts[@]}"
+          codesign "${opts[@]}" "$BUNDLE/Contents/MacOS/$APP"
+          codesign "${opts[@]}" "$BUNDLE"
+          codesign --verify --strict --verbose=2 "$BUNDLE"
+
+      # Bei Apple einreichen und das Prüfsiegel anheften; ohne Apple-ID-Secrets übersprungen
+      - name: macOS-App notarisieren
+        if: runner.os == 'macOS' && env.SIGN_ID != '-'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [[ -z "$APPLE_ID" || -z "$APPLE_APP_PASSWORD" || -z "$APPLE_TEAM_ID" ]]; then
+            echo "::warning::Apple-ID-Secrets fehlen, App ist signiert, aber nicht notarisiert."; exit 0
+          fi
+          ditto -c -k --keepParent "$BUNDLE" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait --timeout 30m
+          xcrun stapler staple "$BUNDLE"
+
+      - name: macOS-ZIP packen
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "$BUNDLE" "dist/$APP-$VERSION-${{ matrix.rid }}.zip"
+
+      # ---------- Linux: ZIP (Packen im selben Job erhält das Ausführ-Recht) ----------
+      - name: Linux-ZIP packen
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist
+          cd publish && zip -qry "../dist/$APP-$VERSION-${{ matrix.rid }}.zip" "$APP"
+
+      # GitHub mit Tag: Dateien direkt in den Release-Entwurf, kein Artefakt
+      - name: In Release hochladen
+        if: github.ref_type == 'tag' && github.server_url == 'https://github.com'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      # Gitea (eigener Server, kein Kontingent) und Probelauf: wie bisher als Artefakt
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type != 'tag' || github.server_url != 'https://github.com'
+        with:
+          name: ${{ env.APP }}-${{ matrix.rid }}
+          path: dist/*
+          # Kurz aufbewahren, die Dateien landen ja im Release. Bei Tags 1 Tag (Puffer für einen
+          # erneuten Release-Versuch), bei Probeläufen 3 Tage zum Herunterladen.
+          retention-days: ${{ github.ref_type == 'tag' && 1 || 3 }}
+
+      # Temporären Schlüsselbund löschen und die ursprüngliche Suchliste zurückschreiben
+      - name: Aufräumen
+        if: always() && runner.os == 'macOS'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          if [[ -s "$RUNNER_TEMP/keychains.orig" ]]; then security list-keychains -d user -s $(cat "$RUNNER_TEMP/keychains.orig"); fi
+
+  # 3) Release anlegen und alle Dateien anhängen (nur bei Tags)
+  release:
+    needs: [version, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # Release anlegen
+      actions: write      # Artefakte löschen (letzter Schritt)
+    steps:
+      - uses: actions/download-artifact@v8
+        if: github.server_url != 'https://github.com'
+        with:
+          path: dist
+          merge-multiple: true   # alle Dateien direkt in dist/
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # Vorabversionen (z. B. v0.2.0-beta) als solche markieren
+          pre=false; [[ "$VERSION" == *-* ]] && pre=true
+          if [[ "$GITHUB_SERVER_URL" == "https://github.com" ]]; then
+            # GitHub: Entwurf mit den hochgeladenen Dateien veröffentlichen
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+          else
+            # Gitea: kein gh, Release über die Gitea-API anlegen und Dateien einzeln hochladen
+            api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases"
+            id=$(curl -sSf -X POST "$api" -H "Authorization: token $GH_TOKEN" -H "Content-Type: application/json" \
+              -d "{\"tag_name\":\"$GITHUB_REF_NAME\",\"name\":\"Iperf3Gui $VERSION\",\"prerelease\":$pre}" \
+              | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+            [[ -z "$id" ]] && { echo "::error::Release konnte nicht angelegt werden."; exit 1; }
+            for f in dist/*; do
+              echo "Lade $(basename "$f") hoch"
+              curl -sSf -o /dev/null -X POST "$api/$id/assets?name=$(basename "$f")" -H "Authorization: token $GH_TOKEN" -F "attachment=@$f"
+            done
+          fi
+
+      # Speicher freigeben: Die Dateien stecken jetzt im Release, die Artefakte werden nicht mehr gebraucht.
+      # Löscht die Artefakte dieses Laufs und aller älteren Läufe (auch Probeläufe), damit das
+      # Speicherkontingent nicht vollläuft. Hier für GitHub, Gitea im nächsten Schritt; ein Fehler hier lässt das Release nicht scheitern.
+      - name: Artefakte aufräumen
+        if: github.server_url == 'https://github.com'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          start=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          # Artefakte neuerer Läufe (z. B. ein parallel laufender Probelauf) bleiben stehen
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.workflow_run.id == $GITHUB_RUN_ID or .created_at < \"$start\") | .id")
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && n=$((n+1))
+          done
+          echo "::notice::$n Artefakt(e) gelöscht."
+
+      # Gitea: Artefakte über die Gitea-API löschen (ab Gitea 1.24). Alle Artefakte des Repos,
+      # die Dateien stecken ja jetzt im Release. Ein Fehler (z. B. ältere Gitea-Version) gibt nur eine Warnung.
+      - name: Artefakte aufräumen (Gitea)
+        if: github.server_url != 'https://github.com'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/actions/artifacts"
+          n=0
+          # Seitenweise holen, bis nichts mehr übrig ist (höchstens 20 Runden)
+          for _ in $(seq 20); do
+            # Jedes Artefakt beginnt mit {"id":N,"name": (die ID im Unterobjekt workflow_run nicht)
+            json=$(curl -sSf "$api?limit=50" -H "Authorization: token $GH_TOKEN") \
+              || { echo "::warning::Artefakt-Liste nicht abrufbar (Gitea zu alt?)."; break; }
+            ids=$(grep -o '{"id":[0-9]*,"name"' <<< "$json" | grep -o '[0-9]*' || true)
+            [[ -z "$ids" ]] && break
+            for id in $ids; do
+              curl -sSf -o /dev/null -X DELETE "$api/$id" -H "Authorization: token $GH_TOKEN" && n=$((n+1))
+            done
+          done
+          echo "::notice::$n Artefakt(e) gelöscht."
