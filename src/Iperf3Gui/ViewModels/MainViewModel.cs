@@ -13,9 +13,8 @@ namespace Iperf3Gui.ViewModels;
 /// </summary>
 public partial class MainViewModel : ViewModelBase
 {
-    /// <summary>Statuszeile unter dem Diagramm.</summary>
-    [ObservableProperty]
-    private string _status = "Testdiagramm mit Beispieldaten";
+    /// <summary>Start-Check für iperf3 inklusive Overlay.</summary>
+    public StartViewModel Start { get; }
 
     /// <summary>Datenpunkte der Durchsatzkurve (X = Sekunde, Y = Mbit/s).</summary>
     public ObservableCollection<ObservablePoint> Punkte { get; } = [];
@@ -29,8 +28,10 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Y-Achse: Durchsatz in Mbit/s.</summary>
     public Axis[] YAchsen { get; } = [new Axis { Name = "Mbit/s", MinLimit = 0 }];
 
-    public MainViewModel()
+    public MainViewModel(StartViewModel start)
     {
+        Start = start;
+
         foreach (var p in BeispielMesspunkte())
             Punkte.Add(new ObservablePoint(p.Sekunde, p.MbitProSekunde));
 

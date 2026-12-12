@@ -1,7 +1,7 @@
 using Avalonia.Headless;
-using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
-using Avalonia.Threading;
+using Avalonia.Headless.XUnit;
+using Iperf3Gui.Core.Models;
 using Iperf3Gui.ViewModels;
 using Iperf3Gui.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +10,8 @@ namespace Iperf3Gui.Tests;
 
 public class MainWindowTests
 {
+    private static readonly IperfStatus Bereit = new(IperfZustand.Bereit, "/usr/bin/iperf3", new IperfVersion(3, 22, 1));
+
     [AvaloniaFact]
     public void DI_liefert_Hauptfenster_mit_ViewModel()
     {
@@ -21,40 +23,15 @@ public class MainWindowTests
     [AvaloniaFact]
     public void Testdiagramm_wird_gerendert()
     {
-        using var services = App.ConfigureServices();
-        var fenster = services.GetRequiredService<MainWindow>();
-        fenster.Show();
+        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Bereit));
+        using var _ = services;
 
-        // LiveCharts zeichnet verzögert: einige Frames abarbeiten lassen
-        for (var i = 0; i < 10; i++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-
-        var diagramm = fenster.Diagramm;
-        Assert.True(diagramm.Bounds.Width > 0 && diagramm.Bounds.Height > 0);
+        Assert.True(fenster.Diagramm.Bounds.Width > 0 && fenster.Diagramm.Bounds.Height > 0);
 
         using var frame = fenster.CaptureRenderedFrame();
         Assert.NotNull(frame);
-
-        // Bild für die Sichtprüfung ablegen
-        var pfad = Path.Combine(AppContext.BaseDirectory, "testdiagramm.png");
-        using (var datei = File.Create(pfad))
-            frame.Save(datei, new PngBitmapEncoderOptions());
-        Assert.True(AnzahlFarben(frame) > 10, "Frame wirkt leer – Diagramm nicht gezeichnet?");
-    }
-
-    /// <summary>Zählt unterschiedliche Pixelfarben als grobes Maß für gezeichneten Inhalt.</summary>
-    private static int AnzahlFarben(WriteableBitmap bild)
-    {
-        using var puffer = bild.Lock();
-        var bytes = new byte[puffer.RowBytes * puffer.Size.Height];
-        System.Runtime.InteropServices.Marshal.Copy(puffer.Address, bytes, 0, bytes.Length);
-        var farben = new HashSet<int>();
-        for (var i = 0; i + 3 < bytes.Length; i += 4)
-            farben.Add(BitConverter.ToInt32(bytes, i));
-        return farben.Count;
+        Screenshot.Speichern(frame, "testdiagramm.png");
+        Assert.True(Screenshot.AnzahlFarben(frame) > 10, "Frame wirkt leer – Diagramm nicht gezeichnet?");
     }
 
     [Theory]
@@ -66,4 +43,27 @@ public class MainWindowTests
     [Fact]
     public void Tooltip_Zeit_hat_Einheit() =>
         Assert.Equal("3 s", MainViewModel.FormatSekunden(3));
+}
+
+/// <summary>Hilfen für Bildschirmfotos aus Headless-Tests.</summary>
+internal static class Screenshot
+{
+    /// <summary>Legt das Bild neben den Testbinärdateien ab (Sichtprüfung).</summary>
+    public static void Speichern(WriteableBitmap bild, string name)
+    {
+        using var datei = File.Create(Path.Combine(AppContext.BaseDirectory, name));
+        bild.Save(datei, new PngBitmapEncoderOptions());
+    }
+
+    /// <summary>Zählt unterschiedliche Pixelfarben als grobes Maß für gezeichneten Inhalt.</summary>
+    public static int AnzahlFarben(WriteableBitmap bild)
+    {
+        using var puffer = bild.Lock();
+        var bytes = new byte[puffer.RowBytes * puffer.Size.Height];
+        System.Runtime.InteropServices.Marshal.Copy(puffer.Address, bytes, 0, bytes.Length);
+        var farben = new HashSet<int>();
+        for (var i = 0; i + 3 < bytes.Length; i += 4)
+            farben.Add(BitConverter.ToInt32(bytes, i));
+        return farben.Count;
+    }
 }

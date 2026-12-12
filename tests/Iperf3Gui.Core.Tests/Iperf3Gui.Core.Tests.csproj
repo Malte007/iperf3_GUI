@@ -10,5 +10,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Iperf3Gui.Core\Iperf3Gui.Core.csproj" />
+    <None Include="Testdaten\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Iperf3Gui.ViewModels"
+             x:Class="Iperf3Gui.Views.StartOverlay"
+             x:DataType="vm:StartViewModel">
+  <!-- Abgedunkelter Hintergrund, darüber eine Karte mit Hinweis und Aktionen -->
+  <Panel Background="#99000000">
+    <Border MaxWidth="560" Margin="24" Padding="28" CornerRadius="12"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+            BoxShadow="0 8 32 0 #40000000">
+      <StackPanel Spacing="14">
+        <TextBlock x:Name="TitelText" Text="{Binding Titel}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+
+        <StackPanel Spacing="6" IsVisible="{Binding ZeigeInstallHinweis}">
+          <TextBlock Text="Installieren" FontWeight="SemiBold" />
+          <SelectableTextBlock Text="{Binding InstallHinweis}" FontFamily="monospace" Opacity="0.85" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+          <Button Content="Erneut prüfen" Command="{Binding PruefenCommand}" />
+          <Button Content="Auswählen …" Command="{Binding PfadWaehlenCommand}" />
+          <Button Content="Fortfahren" Classes="accent"
+                  Command="{Binding FortfahrenCommand}" IsVisible="{Binding KannFortfahren}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>
