@@ -16,6 +16,25 @@ Grafischer [iperf3](https://github.com/esnet/iperf)-Client für Linux, Windows u
 - iperf3 ist installiert; empfohlen ab Version 3.17 (Live-Ausgabe über `--json-stream`)
 - Ein erreichbarer iperf3-Server
 
+## Bauen und Starten
+
+Benötigt das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```bash
+dotnet build
+dotnet run --project src/Iperf3Gui
+dotnet test
+```
+
+## Projektstruktur
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/Iperf3Gui.Core` | Modelle, Services und Parser ohne UI-Bezug |
+| `src/Iperf3Gui` | Avalonia-App: Views, ViewModels, Styles |
+| `tests/Iperf3Gui.Core.Tests` | Unit-Tests für Core |
+| `tests/Iperf3Gui.Tests` | UI-Tests im Avalonia-Headless-Modus |
+
 ## Dokumentation
 
 - [Konzept](docs/Konzept.md)

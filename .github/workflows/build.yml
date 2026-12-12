@@ -1,0 +1,33 @@
+# Baut und testet die Solution auf Linux, Windows und macOS
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+      - name: Testdiagramm als Artefakt hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testdiagramm-${{ matrix.os }}
+          path: tests/Iperf3Gui.Tests/bin/Release/net10.0/testdiagramm.png
+          if-no-files-found: ignore

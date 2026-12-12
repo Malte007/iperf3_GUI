@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Iperf3Gui.ViewModels"
+        xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+        x:Class="Iperf3Gui.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Iperf3Gui"
+        Width="1100" Height="700" MinWidth="800" MinHeight="500">
+  <!-- M1: nur das Testdiagramm; Aufbau laut Konzept folgt in M4 -->
+  <DockPanel Margin="16">
+    <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0"
+               Text="{Binding Status}" Opacity="0.7" />
+    <lvc:CartesianChart x:Name="Diagramm"
+                        Series="{Binding Serien}"
+                        XAxes="{Binding XAchsen}"
+                        YAxes="{Binding YAchsen}" />
+  </DockPanel>
+</Window>
