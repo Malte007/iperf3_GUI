@@ -124,4 +124,32 @@ public class TextParserTests
         Assert.Equal(47.1e9, punkte[0].BitsProSekunde, 1);
         Assert.Equal(2, Assert.IsType<EndeEreignis>(e[^1]).Zusammenfassung.Count);
     }
+
+    [Fact]
+    public void Parallel_316_liefert_Werte_je_Stream()
+    {
+        var punkte = Parsen(new TextParser(), "3.16/tcp-parallel.txt").OfType<IntervallEreignis>().SelectMany(i => i.Punkte).ToList();
+
+        Assert.All(punkte, p => Assert.Equal(3, p.StreamBits!.Count));
+        // Einzelwerte ergeben (gerundet) die Summe
+        Assert.All(punkte, p => Assert.InRange(p.StreamBits!.Sum() / p.BitsProSekunde, 0.98, 1.02));
+    }
+
+    [Fact]
+    public void Parallel_bidir_316_trennt_Streams_je_Richtung()
+    {
+        var punkte = Parsen(new TextParser(), "3.16/tcp-parallel-bidir.txt").OfType<IntervallEreignis>().SelectMany(i => i.Punkte).ToList();
+
+        var erster = punkte[0];
+        Assert.Equal(Richtung.Senden, erster.Richtung);
+        Assert.Equal([23.4e9, 23.7e9], erster.StreamBits!);
+        Assert.Equal([24.0e9, 24.4e9], punkte[1].StreamBits!);
+    }
+
+    [Fact]
+    public void Einzelner_Stream_hat_keine_Streamwerte()
+    {
+        var punkte = Parsen(new TextParser(), "3.16/tcp.txt").OfType<IntervallEreignis>().SelectMany(i => i.Punkte);
+        Assert.All(punkte, p => Assert.Null(p.StreamBits));
+    }
 }

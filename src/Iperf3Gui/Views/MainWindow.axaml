@@ -258,6 +258,11 @@
                 <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
                 <TextBlock Classes="klein" Text="{l:T Empfangen}" />
               </StackPanel>
+              <!-- Einzellinien je Stream ein-/ausblenden -->
+              <CheckBox x:Name="StreamsSchalter" Content="{l:T Streams}" FontSize="12" MinHeight="0" Margin="0,-6"
+                        Foreground="{DynamicResource TextSekundaer}"
+                        IsChecked="{Binding Live.StreamsZeigen}" IsVisible="{Binding Live.HatStreams}"
+                        ToolTip.Tip="{l:T StreamsTipp}" />
               <!-- Export des angezeigten Laufs -->
               <Button x:Name="ExportKnopf" Classes="link" Content="{l:T Export}" FontSize="12" Margin="8,-4,0,-4"
                       IsEnabled="{Binding ExportMoeglich}">

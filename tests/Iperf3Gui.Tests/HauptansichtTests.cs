@@ -89,6 +89,70 @@ public class HauptansichtTests
     }
 
     [AvaloniaFact]
+    public async Task Parallel_Lauf_zeigt_Streams_per_Schalter()
+    {
+        var settings = new FakeSettings();
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings, runner: new DateiRunner("3.22.1/tcp-parallel.jsonl"));
+        using var _ = s;
+        var vm = Vm(f);
+        try
+        {
+            vm.ThemeDunkel = true;
+            vm.Config.Host = "192.0.2.1";
+            vm.Config.Dauer = 3;
+            vm.Config.Streams = 2;
+
+            await StartenUndWarten(vm);
+
+            // Standard: nur die Summe, Schalter sichtbar
+            Assert.True(vm.Live.HatStreams);
+            Assert.True(f.StreamsSchalter.IsVisible);
+            Assert.Equal(2, vm.Live.Serien.Count);
+
+            // Echter Mausklick auf den Schalter blendet je Stream eine Linie ein und wird gemerkt
+            var mitte = f.StreamsSchalter.TranslatePoint(new Point(10, f.StreamsSchalter.Bounds.Height / 2), f)!.Value;
+            f.MouseDown(mitte, Avalonia.Input.MouseButton.Left);
+            f.MouseUp(mitte, Avalonia.Input.MouseButton.Left);
+            TestHilfe.Rendern();
+            Assert.True(vm.Live.StreamsZeigen);
+            Assert.True(settings.Einstellungen.StreamsZeigen);
+            Assert.Equal(4, vm.Live.Serien.Count);
+            Assert.Equal(["↑ Stream 1", "↑ Stream 2"], vm.Live.Serien.Skip(2).Select(x => x.Name));
+
+            for (var i = 0; i < 40; i++)
+            {
+                await Task.Delay(20);
+                TestHilfe.Rendern(1);
+            }
+            using var frame = f.CaptureRenderedFrame()!;
+            Screenshot.Speichern(frame, "hauptansicht-streams-dunkel.png");
+
+            // Neuer Lauf mit einem Stream: Schalter verschwindet, keine Einzellinien
+            vm.Live.Anzeigen(new TestErgebnis { Konfiguration = new TestConfig { DauerSekunden = 1 }, Punkte = [new Messpunkt(1, 1e6)] });
+            Assert.False(vm.Live.HatStreams);
+            Assert.Equal(2, vm.Live.Serien.Count);
+        }
+        finally
+        {
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Zu_viele_Streams_zeigen_nur_die_Summe()
+    {
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit));
+        using var _ = s;
+        var vm = Vm(f);
+        vm.Live.StreamsZeigen = true;
+        var werte = Enumerable.Repeat(1e6, LiveViewModel.MaxStreamLinien + 1).ToList();
+        vm.Live.Anzeigen(new TestErgebnis { Konfiguration = new TestConfig { DauerSekunden = 1 }, Punkte = [new Messpunkt(1, 9e6) { StreamBits = werte }] });
+
+        Assert.False(vm.Live.HatStreams);
+        Assert.Equal(2, vm.Live.Serien.Count);
+    }
+
+    [AvaloniaFact]
     public async Task Udp_Reverse_zeigt_Jitter_und_Verlust()
     {
         var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: new DateiRunner("3.22.1/udp-reverse.jsonl"));

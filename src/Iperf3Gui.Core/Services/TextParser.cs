@@ -58,14 +58,12 @@ public sealed partial class TextParser : IIperfParser
         if (!m.Success)
             return null;
 
-        // Bei mehreren Streams zählt nur die Summenzeile, sonst die Zeile des einzigen Streams.
+        // Bei mehreren Streams zählt die Summenzeile, sonst die Zeile des einzigen Streams.
         // Bei Bidirektional gibt es je Richtung einen Stream.
         var istSumme = m.Groups["id"].Value == "SUM";
         var bidir = m.Groups["rolle"].Success;
         var streamsJeRichtung = bidir ? Math.Max(1, _streams / 2) : _streams;
-        if (istSumme != streamsJeRichtung > 1)
-            return null;
-
+        var mehrere = streamsJeRichtung > 1;
         var punkt = Punkt(m, bidir);
 
         // Zusammenfassung an "sender"/"receiver" erkennen: Die Trennlinie "- - -" steht bei mehreren Streams
@@ -73,19 +71,36 @@ public sealed partial class TextParser : IIperfParser
         var rest = m.Groups["rest"].Value;
         if (rest.Contains("sender", StringComparison.Ordinal) || rest.Contains("receiver", StringComparison.Ordinal))
         {
+            if (istSumme != mehrere)
+                return null;
             // Empfängerzeile zählt (tatsächlich angekommen), Retransmits stehen in der Senderzeile
             if (rest.Contains("receiver", StringComparison.Ordinal))
                 _ende.Add(punkt);
-            else if (rest.Contains("sender", StringComparison.Ordinal) && punkt.Retransmits is not null)
+            else if (punkt.Retransmits is not null)
                 _retransmitsEnde[punkt.Richtung] = punkt.Retransmits.Value;
             AbschlussRetransmits();
             return null;
         }
 
+        if (mehrere && !istSumme)
+        {
+            // Einzelwert merken, die folgende Summenzeile derselben Richtung nimmt ihn mit
+            if (!_streamWerte.TryGetValue(punkt.Richtung, out var liste))
+                _streamWerte[punkt.Richtung] = liste = [];
+            liste.Add(punkt.BitsProSekunde);
+            return null;
+        }
+        if (istSumme != mehrere)
+            return null;
+
+        if (mehrere && _streamWerte.Remove(punkt.Richtung, out var werte) && werte.Count > 1)
+            punkt = punkt with { StreamBits = werte };
+
         return new IntervallEreignis([punkt]);
     }
 
     private readonly Dictionary<Richtung, int> _retransmitsEnde = [];
+    private readonly Dictionary<Richtung, List<double>> _streamWerte = [];
 
     /// <summary>Überträgt Retransmits der Senderzeilen auf die Empfängerzeilen der Zusammenfassung.</summary>
     private void AbschlussRetransmits()

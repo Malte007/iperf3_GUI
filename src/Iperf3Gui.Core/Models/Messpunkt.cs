@@ -30,4 +30,7 @@ public sealed record Messpunkt(double Sekunde, double BitsProSekunde)
 
     /// <summary>UDP: verlorene Pakete in Prozent (nur auf Empfängerseite bekannt).</summary>
     public double? VerlustProzent { get; init; }
+
+    /// <summary>Durchsatz je Stream in Bit/s (Reihenfolge wie bei iperf3); nur bei mehreren Streams gesetzt.</summary>
+    public IReadOnlyList<double>? StreamBits { get; init; }
 }

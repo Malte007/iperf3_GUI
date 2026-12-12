@@ -7,6 +7,7 @@
   "Dauer": "Duration",
   "EinheitSekunden": "s",
   "Streams": "Streams",
+  "StreamsTipp": "Show one line per stream",
   "ReverseTitel": "Reverse",
   "ReverseInfo": "Server sends",
   "BidirTitel": "Bidirectional",

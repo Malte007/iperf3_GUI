@@ -51,6 +51,22 @@ public sealed class VerlaufUndExportTests : IDisposable
     }
 
     [Fact]
+    public void Streamwerte_ueberstehen_Neustart()
+    {
+        var basis = Beispiel();
+        var lauf = new TestErgebnis
+        {
+            Zeitpunkt = basis.Zeitpunkt, Konfiguration = basis.Konfiguration, IperfVersion = basis.IperfVersion,
+            Punkte = [basis.Punkte[0] with { StreamBits = [400e6, 505.3e6] }, .. basis.Punkte.Skip(1)],
+        };
+        new JsonVerlaufSpeicher(Datei).Hinzufuegen(lauf);
+
+        var geladen = Assert.Single(new JsonVerlaufSpeicher(Datei).Laeufe);
+        Assert.Equal([400e6, 505.3e6], geladen.Punkte[0].StreamBits!);
+        Assert.Null(geladen.Punkte[1].StreamBits);
+    }
+
+    [Fact]
     public void Neuester_zuerst_und_begrenzt()
     {
         var s = new JsonVerlaufSpeicher(Datei);
