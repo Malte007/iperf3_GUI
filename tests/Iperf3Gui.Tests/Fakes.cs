@@ -33,16 +33,25 @@ internal sealed class FakeLinuxUmgebung : IUmgebung
     public string? Variable(string name) => null;
 }
 
+/// <summary>Einstellungen nur im Speicher; zählt Speichervorgänge.</summary>
+internal sealed class FakeSettings : ISettingsService
+{
+    public AppEinstellungen Einstellungen { get; } = new();
+    public int Gespeichert { get; private set; }
+    public void Speichern() => Gespeichert++;
+}
+
 internal static class TestHilfe
 {
     /// <summary>Erzeugt das Hauptfenster mit Fakes, zeigt es und lässt den Start-Check laufen.</summary>
-    public static (MainWindow Fenster, ServiceProvider Services) FensterMit(FakeLocator locator, string? auswahl = null)
+    public static (MainWindow Fenster, ServiceProvider Services) FensterMit(FakeLocator locator, string? auswahl = null, FakeSettings? settings = null)
     {
         var services = App.ConfigureServices(s =>
         {
             s.AddSingleton<IIperfLocator>(locator);
             s.AddSingleton<IDateiAuswahl>(new FakeDateiAuswahl(auswahl));
             s.AddSingleton<IUmgebung>(new FakeLinuxUmgebung());
+            s.AddSingleton<ISettingsService>(settings ?? new FakeSettings());
         });
         var fenster = services.GetRequiredService<MainWindow>();
         fenster.Show();

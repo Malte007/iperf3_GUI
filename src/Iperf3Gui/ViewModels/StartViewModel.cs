@@ -10,7 +10,7 @@ namespace Iperf3Gui.ViewModels;
 /// Start-Check: sucht iperf3 und steuert das Overlay, das bei fehlendem oder
 /// veraltetem iperf3 über dem Hauptbildschirm liegt.
 /// </summary>
-public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAuswahl, IUmgebung umgebung) : ViewModelBase
+public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAuswahl, IUmgebung umgebung, ISettingsService settings) : ViewModelBase
 {
     /// <summary>Letztes Prüfergebnis; <c>null</c>, solange noch geprüft wird.</summary>
     [ObservableProperty]
@@ -18,7 +18,7 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
         nameof(ZeigeInstallHinweis), nameof(StatusZeile))]
     private IperfStatus? _status;
 
-    /// <summary>Nutzer hat den Hinweis zur alten Version weggeklickt.</summary>
+    /// <summary>Nutzer hat den Hinweis zur alten Version weggeklickt (für diese Version, dauerhaft gespeichert).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OverlaySichtbar))]
     private bool _hinweisBestaetigt;
@@ -83,8 +83,8 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
         PrueftGerade = true;
         try
         {
-            HinweisBestaetigt = false;
             Status = await locator.PruefenAsync();
+            HinweisBestaetigt = SchonBestaetigt(Status);
         }
         finally
         {
@@ -100,11 +100,21 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
         if (pfad is null)
             return;
 
-        HinweisBestaetigt = false;
         Status = await locator.PfadUebernehmenAsync(pfad);
+        HinweisBestaetigt = SchonBestaetigt(Status);
     }
 
     /// <summary>Hinweis zur alten Version schließen und mit eingeschränkten Funktionen weiterarbeiten.</summary>
     [RelayCommand]
-    private void Fortfahren() => HinweisBestaetigt = true;
+    private void Fortfahren()
+    {
+        HinweisBestaetigt = true;
+        settings.Einstellungen.VeraltetBestaetigtFuerVersion = Status?.Version?.ToString();
+        settings.Speichern();
+    }
+
+    /// <summary>Wurde der Hinweis für genau diese Version schon einmal bestätigt?</summary>
+    private bool SchonBestaetigt(IperfStatus status) =>
+        status is { Zustand: IperfZustand.Veraltet, Version: { } v } &&
+        settings.Einstellungen.VeraltetBestaetigtFuerVersion == v.ToString();
 }

@@ -78,4 +78,32 @@ public class StartOverlayTests
 
         Assert.False(fenster.Overlay.IsVisible);
     }
+
+    [AvaloniaFact]
+    public void Bestaetigung_wird_gespeichert_und_beim_naechsten_Start_beachtet()
+    {
+        var settings = new FakeSettings();
+        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
+        ((StartViewModel)fenster.Overlay.DataContext!).FortfahrenCommand.Execute(null);
+        services.Dispose();
+
+        Assert.Equal("3.16.0", settings.Einstellungen.VeraltetBestaetigtFuerVersion);
+        Assert.Equal(1, settings.Gespeichert);
+
+        // Zweiter Start mit denselben Einstellungen: kein Hinweis mehr
+        var (fenster2, services2) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
+        using var _ = services2;
+        Assert.False(fenster2.Overlay.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void Andere_alte_Version_zeigt_Hinweis_erneut()
+    {
+        var settings = new FakeSettings();
+        settings.Einstellungen.VeraltetBestaetigtFuerVersion = "3.9.0";
+        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
+        using var _ = services;
+
+        Assert.True(fenster.Overlay.IsVisible);
+    }
 }
