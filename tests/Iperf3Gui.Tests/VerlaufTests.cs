@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Headless;
@@ -5,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Iperf3Gui.Core.Models;
 using Iperf3Gui.Core.Services;
+using Iperf3Gui.Services;
 using Iperf3Gui.ViewModels;
 
 namespace Iperf3Gui.Tests;
@@ -183,6 +185,67 @@ public sealed class VerlaufTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Alle_loeschen_per_Mausklick()
+    {
+        var speicher = new FakeVerlauf();
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: Runner(), verlauf: speicher);
+        using var _ = s;
+        var vm = (MainViewModel)f.DataContext!;
+        await Laeufe(vm, DreiLaeufe[0]);
+
+        // Wie ein Nutzer: „Alle löschen“ anklicken, dann „Löschen“ in der Rückfrage
+        Klicken(f, f.AlleLoeschenKnopf);
+        var inhalt = (Avalonia.Controls.Control)((Avalonia.Controls.Flyout)f.AlleLoeschenKnopf.Flyout!).Content!;
+        var bestaetigen = inhalt.GetVisualDescendants().OfType<Avalonia.Controls.Button>()
+            .First(b => b.Name == "AlleLoeschenBestaetigen");
+        Klicken(f, bestaetigen);
+
+        Assert.Empty(vm.Verlauf.Eintraege);
+        Assert.Empty(speicher.Laeufe);
+        Assert.False(f.AlleLoeschenKnopf.Flyout!.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task Export_und_Theme_per_Mausklick_im_Menue()
+    {
+        var auswahl = new FakeDateiAuswahl(null) { ExportOrdner = _ordner };
+        var settings = new FakeSettings();
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings, runner: new DateiRunner("3.22.1/tcp.jsonl"), dateiAuswahl: auswahl);
+        using var _ = s;
+        var vm = (MainViewModel)f.DataContext!;
+        await Laeufe(vm, DreiLaeufe[0]);
+        try
+        {
+            // Export ▾ → CSV
+            Klicken(f, f.ExportKnopf);
+            var csv = ((Avalonia.Controls.MenuFlyout)f.ExportKnopf.Flyout!).Items.OfType<Avalonia.Controls.MenuItem>().First();
+            Klicken(f, csv);
+            await Warten(() => Directory.GetFiles(_ordner, "*.csv").Length > 0);
+            Assert.Single(Directory.GetFiles(_ordner, "*.csv"));
+
+            // ◐ → Dunkel
+            Klicken(f, f.ThemeKnopf);
+            var dunkel = ((Avalonia.Controls.MenuFlyout)f.ThemeKnopf.Flyout!).Items.OfType<Avalonia.Controls.MenuItem>().Last();
+            Klicken(f, dunkel);
+            Assert.Equal(ThemeWahl.Dunkel, settings.Einstellungen.Theme);
+        }
+        finally
+        {
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+        }
+    }
+
+    /// <summary>Echter Mausklick (Drücken und Loslassen) auf die Mitte eines Steuerelements.</summary>
+    private static void Klicken(Avalonia.Controls.Window f, Avalonia.Controls.Control c)
+    {
+        var mitte = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), f)!.Value;
+        f.MouseMove(mitte);
+        f.MouseDown(mitte, Avalonia.Input.MouseButton.Left);
+        f.MouseUp(mitte, Avalonia.Input.MouseButton.Left);
+        TestHilfe.Rendern();
+    }
+
+    [AvaloniaFact]
     public async Task Export_als_csv_json_und_png()
     {
         var auswahl = new FakeDateiAuswahl(null) { ExportOrdner = _ordner };
@@ -213,14 +276,18 @@ public sealed class VerlaufTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData("hell")]
-    [InlineData("dunkel")]
-    public async Task Screenshot_mit_Vergleich(string theme)
+    [InlineData("hell", "de")]
+    [InlineData("dunkel", "de")]
+    [InlineData("hell", "en")]
+    [InlineData("dunkel", "en")]
+    public async Task Screenshot_mit_Vergleich(string theme, string sprache)
     {
+        var settings = new FakeSettings();
+        settings.Einstellungen.Sprache = sprache;
         Application.Current!.RequestedThemeVariant = theme == "dunkel" ? ThemeVariant.Dark : ThemeVariant.Light;
         try
         {
-            var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: Runner());
+            var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings, runner: Runner());
             using var _ = s;
             var vm = (MainViewModel)f.DataContext!;
             await Laeufe(vm, DreiLaeufe);
@@ -235,11 +302,13 @@ public sealed class VerlaufTests : IDisposable
                 TestHilfe.Rendern(1);
             }
             using var bild = f.CaptureRenderedFrame()!;
-            Screenshot.Speichern(bild, $"verlauf-{theme}.png");
+            // Deutsch für die Sichtprüfung, Englisch für die README
+            Screenshot.Speichern(bild, sprache == "de" ? $"verlauf-{theme}.png" : $"readme-{(theme == "hell" ? "light" : "dark")}.png");
         }
         finally
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+            Lokalisierung.Instanz.Setzen("de");
         }
     }
 }

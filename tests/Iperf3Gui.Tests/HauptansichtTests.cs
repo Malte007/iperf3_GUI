@@ -214,7 +214,7 @@ public class HauptansichtTests
         ToolTip.SetIsOpen(f.RetransmitKachel, true);
         TestHilfe.Rendern();
         Assert.True(ToolTip.GetIsOpen(f.RetransmitKachel));
-        Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(f.RetransmitKachel));
+        Assert.Equal(PlacementMode.Pointer, ToolTip.GetPlacement(f.RetransmitKachel));
         var tipp = Assert.IsType<StackPanel>(ToolTip.GetTip(f.RetransmitKachel));
         Assert.Contains(tipp.Children.OfType<TextBlock>(), t => t.Text == "Retransmits");
 

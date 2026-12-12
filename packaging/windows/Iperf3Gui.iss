@@ -37,7 +37,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-; SetupIconFile folgt in M8, sobald es ein App-Icon gibt
+SetupIconFile=..\..\src\Iperf3Gui\Assets\Iperf3Gui.ico
 UninstallDisplayIcon={app}\{#AppExe}
 LicenseFile=..\..\LICENSE
 OutputDir={#OutputDir}

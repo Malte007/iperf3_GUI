@@ -217,7 +217,7 @@ public partial class LiveViewModel : ViewModelBase
         ZusammenfassungAnzeigen(ergebnis.Zusammenfassung);
         Fortschritt = 100;
         AktuellesErgebnis = ergebnis;
-        Melden(() => L.T("StatusLaufVom", ergebnis.Zeitpunkt.ToString(L["DatumKurz"])));
+        Melden(() => L.T("StatusLaufVom", ergebnis.Zeitpunkt.ToString(L["DatumKurz"], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     /// <summary>Legt bis zu <see cref="MaxVergleiche"/> Läufe gestrichelt über das Diagramm.</summary>

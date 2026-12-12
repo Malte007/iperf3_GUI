@@ -27,8 +27,16 @@ public partial class MainWindow : Window
         viewModel.DiagrammAlsPng = DiagrammSpeichern;
     }
 
-    /// <summary>Rückfrage schließen, nachdem gelöscht wurde.</summary>
-    private void AlleLoeschen_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => AlleLoeschenKnopf.Flyout?.Hide();
+    /// <summary>
+    /// Löschen bestätigt: erst löschen, dann Rückfrage schließen. Über eine Command-Bindung ging das
+    /// nicht, weil das Schließen die Bindung im Flyout löst, bevor der Befehl läuft.
+    /// </summary>
+    private void AlleLoeschen_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.Verlauf.AlleLoeschenCommand.Execute(null);
+        AlleLoeschenKnopf.Flyout?.Hide();
+    }
 
     /// <summary>Rendert die Diagramm-Karte (ohne Export-Knopf) und speichert sie als PNG.</summary>
     private void DiagrammSpeichern(string pfad)

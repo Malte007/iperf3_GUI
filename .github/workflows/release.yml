@@ -140,7 +140,6 @@ jobs:
           bundle="publish/Iperf3Gui.app"
           mkdir -p "$bundle/Contents/Resources"
           mv "publish/$APP" "$bundle/Contents/MacOS"
-          # Icon kommt in M8 dazu; bis dahin ohne
           if [[ -f packaging/macos/Iperf3Gui.icns ]]; then cp packaging/macos/Iperf3Gui.icns "$bundle/Contents/Resources/"; fi
           sed "s/VERSION/${VERSION%%-*}/g" packaging/macos/Info.plist > "$bundle/Contents/Info.plist"
           echo "BUNDLE=$bundle" >> "$GITHUB_ENV"

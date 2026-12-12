@@ -14,7 +14,7 @@ public partial class VerlaufEintrag(TestErgebnis ergebnis, Action geaendert) : O
     public TestErgebnis Ergebnis { get; } = ergebnis;
 
     /// <summary>Erste Zeile, z. B. „12.12. 13:20 · 192.0.2.1“.</summary>
-    public string Titel => $"{Ergebnis.Zeitpunkt.ToString(Lokalisierung.Instanz["DatumKurz"])} · {Ergebnis.Konfiguration.Host}";
+    public string Titel => $"{Ergebnis.Zeitpunkt.ToString(Lokalisierung.Instanz["DatumKurz"], System.Globalization.CultureInfo.InvariantCulture)} · {Ergebnis.Konfiguration.Host}";
 
     /// <summary>Nach Sprachwechsel: Datum und Zahlen neu formatieren.</summary>
     public void TexteAuffrischen()

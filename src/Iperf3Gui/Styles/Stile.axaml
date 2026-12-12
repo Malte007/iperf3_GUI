@@ -161,8 +161,36 @@
     <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
   </Style>
 
-  <!-- Start/Stopp-Knopf in Akzentfarbe, passend zum Theme -->
+  <!-- ===== Dezente Animationen ===== -->
+
+  <!-- Einblenden: weiches Erscheinen, sobald ein Element sichtbar wird (Erweitert, Overlay) -->
+  <Style Selector=":is(Control).einblenden[IsVisible=true]">
+    <Style.Animations>
+      <Animation Duration="0:0:0.22" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Neue Einträge im Verlauf blenden ein -->
+  <Style Selector="ListBox.verlauf ListBoxItem">
+    <Style.Animations>
+      <Animation Duration="0:0:0.25" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Start/Stopp-Knopf in Akzentfarbe, passend zum Theme; wächst beim Überfahren minimal -->
   <Style Selector="Button.start">
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
     <Setter Property="Background" Value="{DynamicResource Akzent}" />
     <Setter Property="Foreground" Value="{DynamicResource AkzentText}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -173,6 +201,12 @@
     <Setter Property="Background" Value="{DynamicResource Akzent}" />
     <Setter Property="Foreground" Value="{DynamicResource AkzentText}" />
     <Setter Property="Opacity" Value="0.9" />
+  </Style>
+  <Style Selector="Button.start:pointerover">
+    <Setter Property="RenderTransform" Value="scale(1.03)" />
+  </Style>
+  <Style Selector="Button.start:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
   </Style>
   <Style Selector="Button.start:disabled /template/ ContentPresenter">
     <Setter Property="Opacity" Value="0.45" />

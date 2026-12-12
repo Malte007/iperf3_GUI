@@ -5,7 +5,13 @@
     <RootNamespace>Iperf3Gui</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- Icon der .exe unter Windows -->
+    <ApplicationIcon>Assets\Iperf3Gui.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Fenstericon zur Laufzeit -->
+    <AvaloniaResource Include="Assets\Iperf3Gui.ico" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
