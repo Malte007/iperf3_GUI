@@ -22,6 +22,21 @@ public partial class LiveViewModel : ViewModelBase
     // Messwerte je Richtung für Durchschnitt und Summen
     private readonly List<Messpunkt> _senden = [];
     private readonly List<Messpunkt> _empfangen = [];
+    private TestConfig _anzeigeConfig = new();
+    private IReadOnlyList<TestErgebnis> _vergleich = [];
+
+    /// <summary>Höchstzahl der Läufe, die zusätzlich im Diagramm liegen.</summary>
+    public const int MaxVergleiche = 3;
+
+    /// <summary>Linienfarben der Vergleichsläufe (vom Theme gesetzt).</summary>
+    public SKColor[] VergleichsFarben { get; private set; } =
+        [new(0xF5, 0x9E, 0x0B), new(0xEC, 0x48, 0x99), new(0x8B, 0x5C, 0xF6)];
+
+    /// <summary>Ein Test ist erfolgreich beendet; Ergebnis für Verlauf und Export.</summary>
+    public event Action<TestErgebnis>? ErgebnisFertig;
+
+    /// <summary>Gerade angezeigter Lauf (zuletzt beendet oder aus dem Verlauf gewählt).</summary>
+    [ObservableProperty] private TestErgebnis? _aktuellesErgebnis;
 
     public LiveViewModel(Func<IIperfTestService> testService, StartViewModel start, TestConfigViewModel config)
     {
@@ -42,7 +57,8 @@ public partial class LiveViewModel : ViewModelBase
 
     public ObservableCollection<ObservablePoint> SendenPunkte { get; } = [];
     public ObservableCollection<ObservablePoint> EmpfangenPunkte { get; } = [];
-    public ISeries[] Serien { get; }
+    /// <summary>Index 0/1: aktueller Lauf (Senden/Empfangen), danach Vergleichsläufe.</summary>
+    public ObservableCollection<ISeries> Serien { get; }
 
     public Axis[] XAchsen { get; } = [new Axis { Name = "Zeit (s)", MinLimit = 0, MaxLimit = 10, MinStep = 1 }];
     public Axis[] YAchsen { get; } = [new Axis { Name = "Mbit/s", MinLimit = 0 }];
@@ -104,6 +120,8 @@ public partial class LiveViewModel : ViewModelBase
 
         _config.Speichern();
         Zuruecksetzen(config);
+        AktuellesErgebnis = null;
+        var startZeit = DateTimeOffset.Now;
         Laeuft = true;
         _config.Bearbeitbar = false;
         Melden("Verbinde …");
@@ -118,6 +136,16 @@ public partial class LiveViewModel : ViewModelBase
                 {
                     if (e is FehlerEreignis f) fehlerEreignis = f;
                     else Verarbeiten(e, config);
+
+                    if (e is EndeEreignis ende)
+                        Abschliessen(new TestErgebnis
+                        {
+                            Zeitpunkt = startZeit,
+                            Konfiguration = config,
+                            IperfVersion = version.ToString(),
+                            Punkte = [.. _senden, .. _empfangen],
+                            Zusammenfassung = ende.Zusammenfassung,
+                        });
                 }
 
                 // Server belegt: kurz warten und erneut versuchen, sonst Fehler anzeigen
@@ -138,6 +166,53 @@ public partial class LiveViewModel : ViewModelBase
             _cts = null;
         }
     }
+
+    private void Abschliessen(TestErgebnis ergebnis)
+    {
+        AktuellesErgebnis = ergebnis;
+        ErgebnisFertig?.Invoke(ergebnis);
+    }
+
+    /// <summary>Zeigt einen gespeicherten Lauf im Diagramm und in den Kacheln.</summary>
+    public void Anzeigen(TestErgebnis ergebnis)
+    {
+        if (Laeuft) return;
+        Zuruecksetzen(ergebnis.Konfiguration);
+        foreach (var p in ergebnis.Punkte.OrderBy(p => p.Sekunde))
+            Hinzufuegen(p);
+        KennzahlenAktualisieren();
+        ZusammenfassungAnzeigen(ergebnis.Zusammenfassung);
+        Fortschritt = 100;
+        AktuellesErgebnis = ergebnis;
+        Melden($"Lauf vom {ergebnis.Zeitpunkt:dd.MM. HH:mm}");
+    }
+
+    /// <summary>Legt bis zu <see cref="MaxVergleiche"/> Läufe gestrichelt über das Diagramm.</summary>
+    public void VergleichSetzen(IReadOnlyList<TestErgebnis> laeufe)
+    {
+        _vergleich = [.. laeufe.Take(MaxVergleiche)];
+        while (Serien.Count > 2)
+            Serien.RemoveAt(Serien.Count - 1);
+
+        for (var i = 0; i < _vergleich.Count; i++)
+        {
+            var lauf = _vergleich[i];
+            foreach (var richtung in lauf.Punkte.Select(p => p.Richtung).Distinct().Order())
+            {
+                var werte = lauf.Punkte.Where(p => p.Richtung == richtung).OrderBy(p => p.Sekunde)
+                    .Select(p => new ObservablePoint(Math.Round(p.Sekunde), p.MbitProSekunde));
+                var linie = Linie($"{lauf.Zeitpunkt:HH:mm} {(richtung == Richtung.Senden ? "↑" : "↓")}", [.. werte]);
+                linie.Stroke = new SolidColorPaint(VergleichsFarben[i], 2) { PathEffect = new LiveChartsCore.SkiaSharpView.Painting.Effects.DashEffect([6, 4]) };
+                Serien.Add(linie);
+            }
+        }
+        XAchseAnpassen();
+    }
+
+    /// <summary>X-Achse so lang wie der längste angezeigte Lauf.</summary>
+    private void XAchseAnpassen() =>
+        XAchsen[0].MaxLimit = _vergleich.Select(v => v.Konfiguration.DauerSekunden)
+            .Append(_anzeigeConfig.DauerSekunden).Max();
 
     /// <summary>Countdown bis zum neuen Versuch; <c>false</c>, wenn währenddessen gestoppt wurde.</summary>
     private async Task<bool> NeuerVersuchAsync(int versuch, CancellationToken ct)
@@ -248,6 +323,9 @@ public partial class LiveViewModel : ViewModelBase
         _ => f.Meldung,
     };
 
+    /// <summary>Meldung von außen (z. B. Export) in der Statuszeile anzeigen.</summary>
+    public void StatusMelden(string text, bool fehler = false) => Melden(text, fehler);
+
     private void Melden(string text, bool fehler = false)
     {
         StatusText = text;
@@ -260,7 +338,8 @@ public partial class LiveViewModel : ViewModelBase
         _empfangen.Clear();
         SendenPunkte.Clear();
         EmpfangenPunkte.Clear();
-        XAchsen[0].MaxLimit = config.DauerSekunden;
+        _anzeigeConfig = config;
+        XAchseAnpassen();
         Fortschritt = 0;
         SendenAktuell = SendenSchnitt = EmpfangenAktuell = EmpfangenSchnitt = "–";
         ZeigeSenden = !config.Reverse;
@@ -273,8 +352,14 @@ public partial class LiveViewModel : ViewModelBase
     /// Setzt die Diagrammfarben passend zum Theme: Linie in Richtungsfarbe mit Farbverlauf darunter,
     /// Achsen und Raster dezent.
     /// </summary>
-    public void FarbenSetzen(SKColor senden, SKColor empfangen, SKColor text, SKColor raster)
+    public void FarbenSetzen(SKColor senden, SKColor empfangen, SKColor text, SKColor raster, SKColor[]? vergleich = null)
     {
+        if (vergleich is { Length: >= MaxVergleiche })
+        {
+            VergleichsFarben = vergleich;
+            VergleichSetzen(_vergleich); // Vergleichslinien in neuen Farben neu aufbauen
+        }
+
         foreach (var (serie, farbe) in new[] { (Serien[0], senden), (Serien[1], empfangen) })
         {
             var linie = (LineSeries<ObservablePoint>)serie;
@@ -293,7 +378,7 @@ public partial class LiveViewModel : ViewModelBase
         XAchsen[0].SeparatorsPaint = null;
     }
 
-    private static LineSeries<ObservablePoint> Linie(string name, ObservableCollection<ObservablePoint> werte) => new()
+    private static LineSeries<ObservablePoint> Linie(string name, IReadOnlyCollection<ObservablePoint> werte) => new()
     {
         Name = name,
         Values = werte,

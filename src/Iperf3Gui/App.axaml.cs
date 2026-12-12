@@ -44,6 +44,7 @@ public partial class App : Application
         services.AddSingleton<IUmgebung, SystemUmgebung>();
         services.AddSingleton<IProzessStarter, ProzessStarter>();
         services.AddSingleton<IIperfLocator, IperfLocator>();
+        services.AddSingleton<IVerlaufSpeicher>(_ => new JsonVerlaufSpeicher());
         services.AddTransient<IIperfRunner, IperfRunner>();
         services.AddTransient<IIperfTestService, IperfTestService>(); // eigener Runner je Test
 
@@ -56,6 +57,7 @@ public partial class App : Application
         services.AddSingleton<StartViewModel>();
         services.AddSingleton<TestConfigViewModel>();
         services.AddSingleton<LiveViewModel>();
+        services.AddSingleton<VerlaufViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
 

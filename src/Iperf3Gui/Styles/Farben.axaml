@@ -16,6 +16,10 @@
       <Color x:Key="FarbeSenden">#4F6BED</Color>
       <Color x:Key="FarbeEmpfangen">#14B8A6</Color>
       <Color x:Key="FarbeFehler">#E5484D</Color>
+      <!-- Vergleichsläufe im Diagramm (gestrichelt) -->
+      <Color x:Key="FarbeVergleich1">#F59E0B</Color>
+      <Color x:Key="FarbeVergleich2">#EC4899</Color>
+      <Color x:Key="FarbeVergleich3">#64748B</Color>
       <SolidColorBrush x:Key="Akzent" Color="#4F6BED" />
       <SolidColorBrush x:Key="AkzentText" Color="#FFFFFF" />
       <SolidColorBrush x:Key="SendenBrush" Color="#4F6BED" />
@@ -37,6 +41,9 @@
       <Color x:Key="FarbeSenden">#22D3EE</Color>
       <Color x:Key="FarbeEmpfangen">#A78BFA</Color>
       <Color x:Key="FarbeFehler">#FF6B6B</Color>
+      <Color x:Key="FarbeVergleich1">#FBBF24</Color>
+      <Color x:Key="FarbeVergleich2">#F472B6</Color>
+      <Color x:Key="FarbeVergleich3">#94A3B8</Color>
       <SolidColorBrush x:Key="Akzent" Color="#22D3EE" />
       <SolidColorBrush x:Key="AkzentText" Color="#0E1726" />
       <SolidColorBrush x:Key="SendenBrush" Color="#22D3EE" />
