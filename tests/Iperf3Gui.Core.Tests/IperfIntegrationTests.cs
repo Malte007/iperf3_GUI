@@ -9,8 +9,10 @@ namespace Iperf3Gui.Core.Tests;
 /// </summary>
 public class IperfIntegrationTests
 {
-    [Fact]
-    public async Task Echter_Lauf_liefert_jede_Sekunde_einen_Messpunkt()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task Echter_Lauf_liefert_jede_Sekunde_einen_Messpunkt(int streams)
     {
         var server = Environment.GetEnvironmentVariable("IPERF3_SERVER");
         Assert.SkipWhen(string.IsNullOrEmpty(server), "IPERF3_SERVER nicht gesetzt");
@@ -22,7 +24,7 @@ public class IperfIntegrationTests
 
         var ereignisse = new List<IperfEreignis>();
         await foreach (var e in new IperfTestService(new IperfRunner())
-            .StartenAsync(status.Pfad!, status.Version!, new TestConfig { Host = server!, DauerSekunden = 3 }, TestContext.Current.CancellationToken))
+            .StartenAsync(status.Pfad!, status.Version!, new TestConfig { Host = server!, DauerSekunden = 3, Streams = streams }, TestContext.Current.CancellationToken))
             ereignisse.Add(e);
 
         Assert.IsType<VerbundenEreignis>(ereignisse[0]);

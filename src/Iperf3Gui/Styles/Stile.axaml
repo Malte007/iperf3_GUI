@@ -61,6 +61,16 @@
     <Setter Property="BorderThickness" Value="0" />
   </Style>
 
+  <!-- Fluent zeichnet das innere Textfeld mit eigener Fläche und eckigem Rahmen: an die Feldfläche angleichen -->
+  <Style Selector="NumericUpDown.kompakt">
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="NumericUpDown.kompakt /template/ TextBox#PART_TextBox">
+    <Setter Property="CornerRadius" Value="8" />
+    <!-- Fluent setzt Margin -1: der Rahmen läge dann außerhalb des Clips und nur die Ecken wären sichtbar -->
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
   <Style Selector="NumericUpDown.kompakt:disabled">
     <Setter Property="Opacity" Value="0.45" />
   </Style>
@@ -219,6 +229,38 @@
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="14,10" />
     <Setter Property="FontSize" Value="16" />
+  </Style>
+
+  <!-- Eingabefelder bei Hover/Fokus: Feldfläche behalten, Fokus als Akzentrahmen statt Fluent-Standard
+       (dort Schwarz/Weiß und ein eckiger Rahmen, der in den runden Ecken als helle Punkte durchscheint) -->
+  <Style Selector="TextBox.host /template/ Border#PART_BorderElement,
+                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="TextBox.host /template/ Border#PART_BorderElement">
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+  <Style Selector="NumericUpDown.kompakt /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="TextBox.host:pointerover /template/ Border#PART_BorderElement,
+                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+  </Style>
+  <Style Selector="TextBox.host:focus /template/ Border#PART_BorderElement,
+                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Akzent}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <!-- Textfarbe bleibt bei Hover/Fokus wie im Ruhezustand -->
+  <Style Selector="TextBox.host:focus, TextBox.host:pointerover,
+                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:focus,
+                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
   </Style>
 
   <!-- Tooltip im Kartenstil -->

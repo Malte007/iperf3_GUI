@@ -12,7 +12,6 @@ public sealed partial class TextParser : IIperfParser
     private int _streams;
     private bool _verbunden;
     private bool _reverse;
-    private bool _zusammenfassung;
     private bool _udp;
     private readonly List<Messpunkt> _ende = [];
 
@@ -52,12 +51,6 @@ public sealed partial class TextParser : IIperfParser
             return null;
         }
 
-        if (zeile.StartsWith("- - -", StringComparison.Ordinal))
-        {
-            _zusammenfassung = true;
-            return null;
-        }
-
         if (zeile.StartsWith("iperf Done", StringComparison.Ordinal))
             return new EndeEreignis(_ende.ToList());
 
@@ -75,10 +68,12 @@ public sealed partial class TextParser : IIperfParser
 
         var punkt = Punkt(m, bidir);
 
-        if (_zusammenfassung)
+        // Zusammenfassung an "sender"/"receiver" erkennen: Die Trennlinie "- - -" steht bei mehreren Streams
+        // auch zwischen den Intervallen und taugt daher nicht als Merkmal.
+        var rest = m.Groups["rest"].Value;
+        if (rest.Contains("sender", StringComparison.Ordinal) || rest.Contains("receiver", StringComparison.Ordinal))
         {
-            // Zusammenfassung: Empfängerzeile zählt (tatsächlich angekommen), Retransmits stehen in der Senderzeile
-            var rest = m.Groups["rest"].Value;
+            // Empfängerzeile zählt (tatsächlich angekommen), Retransmits stehen in der Senderzeile
             if (rest.Contains("receiver", StringComparison.Ordinal))
                 _ende.Add(punkt);
             else if (rest.Contains("sender", StringComparison.Ordinal) && punkt.Retransmits is not null)
