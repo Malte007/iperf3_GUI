@@ -26,6 +26,17 @@ dotnet run --project src/Iperf3Gui
 dotnet test
 ```
 
+## Release erstellen
+
+Builds laufen nur bei einem Tag-Push, nicht bei Pull Requests:
+
+```bash
+git tag v0.1.0-beta.1
+git push origin v0.1.0-beta.1
+```
+
+Ein Tag mit Bindestrich (z. B. `-beta.1`) wird als Pre-Release veröffentlicht, sonst als normales Release. Der Workflow testet auf Linux, Windows und macOS, hängt die Pakete für `linux-x64`, `win-x64`, `osx-x64` und `osx-arm64` an das GitHub-Release und löscht danach alle Workflow-Artefakte.
+
 ## Projektstruktur
 
 | Ordner | Inhalt |
