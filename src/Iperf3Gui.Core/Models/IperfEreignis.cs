@@ -18,6 +18,9 @@ public enum FehlerArt
     /// <summary>Verbindung brach während des Tests ab.</summary>
     Abbruch,
 
+    /// <summary>iperf3 hat sich ohne Ergebnis und ohne Fehlermeldung beendet; Exit-Code in der Meldung.</summary>
+    UnerwartetBeendet,
+
     /// <summary>Vom Nutzer gestoppt.</summary>
     Gestoppt,
 

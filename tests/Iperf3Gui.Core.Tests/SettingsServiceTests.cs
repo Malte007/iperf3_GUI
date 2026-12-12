@@ -34,4 +34,17 @@ public sealed class SettingsServiceTests : IDisposable
         File.WriteAllText(Datei, "{ kein json");
         Assert.Null(new JsonSettingsService(Datei).Einstellungen.IperfPfad);
     }
+
+    [Fact]
+    public void Theme_und_Sprache_werden_gespeichert()
+    {
+        var s = new JsonSettingsService(Datei);
+        s.Einstellungen.Theme = Iperf3Gui.Core.Models.ThemeWahl.Dunkel;
+        s.Einstellungen.Sprache = "en";
+        s.Speichern();
+
+        var geladen = new JsonSettingsService(Datei).Einstellungen;
+        Assert.Equal(Iperf3Gui.Core.Models.ThemeWahl.Dunkel, geladen.Theme);
+        Assert.Equal("en", geladen.Sprache);
+    }
 }

@@ -9,18 +9,21 @@ public static class IperfArgumente
     /// <summary>So lange versucht iperf3, den Server zu erreichen.</summary>
     public static readonly TimeSpan VerbindungsTimeout = TimeSpan.FromSeconds(5);
 
-    /// <summary>Kurze, verständliche Fehlertexte; leer, wenn alles passt.</summary>
-    public static IReadOnlyList<string> Pruefen(TestConfig c, IperfVersion version)
+    /// <summary>
+    /// Prüft die Eingaben. Liefert Textschlüssel (mit Werten) statt fertiger Texte, damit die
+    /// Oberfläche sie in der eingestellten Sprache anzeigt; leer, wenn alles passt.
+    /// </summary>
+    public static IReadOnlyList<Pruefhinweis> Pruefen(TestConfig c, IperfVersion version)
     {
-        var fehler = new List<string>();
-        if (string.IsNullOrWhiteSpace(c.Host) || c.Host.Any(char.IsWhiteSpace)) fehler.Add("Host fehlt oder ist ungültig.");
-        if (c.Port is < 1 or > 65535) fehler.Add("Port muss zwischen 1 und 65535 liegen.");
-        if (c.DauerSekunden is < 1 or > 86_400) fehler.Add("Dauer muss zwischen 1 s und 24 h liegen.");
-        if (c.Streams is < 1 or > 128) fehler.Add("Streams: 1 bis 128.");
-        if (c.Reverse && c.Bidirektional) fehler.Add("Reverse und Bidirektional gehen nicht zusammen.");
-        if (c.Bidirektional && !version.UnterstuetztBidir) fehler.Add($"Bidirektional braucht iperf3 {IperfVersion.BidirAb}.");
-        if (c.Protokoll == Protokoll.Udp && c.UdpBitsProSekunde <= 0) fehler.Add("UDP-Bandbreite muss größer 0 sein.");
-        if (c.PaketGroesse is <= 0 or > 1_048_576) fehler.Add("Paketgröße: 1 Byte bis 1 MByte.");
+        var fehler = new List<Pruefhinweis>();
+        if (string.IsNullOrWhiteSpace(c.Host) || c.Host.Any(char.IsWhiteSpace)) fehler.Add(new("PruefenHost"));
+        if (c.Port is < 1 or > 65535) fehler.Add(new("PruefenPort"));
+        if (c.DauerSekunden is < 1 or > 86_400) fehler.Add(new("PruefenDauer"));
+        if (c.Streams is < 1 or > 128) fehler.Add(new("PruefenStreams"));
+        if (c.Reverse && c.Bidirektional) fehler.Add(new("PruefenReverseBidir"));
+        if (c.Bidirektional && !version.UnterstuetztBidir) fehler.Add(new("PruefenBidirVersion", IperfVersion.BidirAb.ToString()));
+        if (c.Protokoll == Protokoll.Udp && c.UdpBitsProSekunde <= 0) fehler.Add(new("PruefenUdpRate"));
+        if (c.PaketGroesse is <= 0 or > 1_048_576) fehler.Add(new("PruefenPaketgroesse"));
         return fehler;
     }
 
@@ -51,3 +54,6 @@ public static class IperfArgumente
         return args;
     }
 }
+
+/// <summary>Ergebnis einer Eingabeprüfung: Textschlüssel und optionale Werte für Platzhalter.</summary>
+public sealed record Pruefhinweis(string Schluessel, params string[] Werte);

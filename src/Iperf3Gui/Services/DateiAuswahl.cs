@@ -25,7 +25,7 @@ public sealed class DateiAuswahl(Func<TopLevel?> fenster) : IDateiAuswahl
 
         var dateien = await speicher.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "iperf3 auswählen",
+            Title = Lokalisierung.Instanz["DateiIperf3Waehlen"],
             AllowMultiple = false,
         });
 
@@ -40,7 +40,7 @@ public sealed class DateiAuswahl(Func<TopLevel?> fenster) : IDateiAuswahl
 
         var datei = await speicher.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Exportieren",
+            Title = Lokalisierung.Instanz["DateiExportieren"],
             SuggestedFileName = vorschlag + "." + endung,
             DefaultExtension = endung,
             FileTypeChoices = [new FilePickerFileType(endung.ToUpperInvariant()) { Patterns = ["*." + endung] }],

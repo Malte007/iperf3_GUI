@@ -29,7 +29,7 @@ public sealed class IperfTestService(IIperfRunner runner, TimeSpan? stilleGrenze
         var fehler = IperfArgumente.Pruefen(config, version);
         if (fehler.Count > 0)
         {
-            yield return new FehlerEreignis(FehlerArt.Sonstiges, string.Join(" ", fehler));
+            yield return new FehlerEreignis(FehlerArt.Sonstiges, string.Join(" ", fehler.Select(f => f.Schluessel)));
             yield break;
         }
 
@@ -75,6 +75,6 @@ public sealed class IperfTestService(IIperfRunner runner, TimeSpan? stilleGrenze
         else if (stderr.Count > 0)
             yield return FehlerEreignis.AusText(string.Join(" ", stderr));
         else
-            yield return new FehlerEreignis(FehlerArt.Sonstiges, $"iperf3 unerwartet beendet (Code {runner.LetzterExitCode}).");
+            yield return new FehlerEreignis(FehlerArt.UnerwartetBeendet, runner.LetzterExitCode?.ToString() ?? "?");
     }
 }

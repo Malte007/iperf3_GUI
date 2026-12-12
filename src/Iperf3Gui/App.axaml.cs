@@ -20,6 +20,11 @@ public partial class App : Application
     {
         Services = ConfigureServices();
 
+        // Gespeicherte Sprache und Darstellung vor dem ersten Fenster setzen
+        var einstellungen = Services.GetRequiredService<ISettingsService>().Einstellungen;
+        Lokalisierung.Instanz.Setzen(einstellungen.Sprache);
+        MainViewModel.ThemeAnwenden(einstellungen.Theme);
+
         // Hauptfenster aus dem Container holen, ViewModel wird injiziert
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

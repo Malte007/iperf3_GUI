@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Iperf3Gui.Core.Models;
 using Iperf3Gui.Core.Services;
+using Iperf3Gui.Services;
 
 namespace Iperf3Gui.ViewModels;
 
@@ -13,7 +14,14 @@ public partial class VerlaufEintrag(TestErgebnis ergebnis, Action geaendert) : O
     public TestErgebnis Ergebnis { get; } = ergebnis;
 
     /// <summary>Erste Zeile, z. B. „12.12. 13:20 · 192.0.2.1“.</summary>
-    public string Titel => $"{Ergebnis.Zeitpunkt:dd.MM. HH:mm} · {Ergebnis.Konfiguration.Host}";
+    public string Titel => $"{Ergebnis.Zeitpunkt.ToString(Lokalisierung.Instanz["DatumKurz"])} · {Ergebnis.Konfiguration.Host}";
+
+    /// <summary>Nach Sprachwechsel: Datum und Zahlen neu formatieren.</summary>
+    public void TexteAuffrischen()
+    {
+        OnPropertyChanged(nameof(Titel));
+        OnPropertyChanged(nameof(Info));
+    }
 
     /// <summary>Zweite Zeile, z. B. „TCP · Bidir · ↑ 238 Mbit/s ↓ 644 Mbit/s“.</summary>
     public string Info
@@ -58,6 +66,11 @@ public partial class VerlaufViewModel : ViewModelBase
         _live = live;
         foreach (var lauf in speicher.Laeufe)
             Eintraege.Add(Neu(lauf));
+
+        Lokalisierung.Instanz.SpracheGeaendert += () =>
+        {
+            foreach (var e in Eintraege) e.TexteAuffrischen();
+        };
 
         // Angezeigter Lauf darf nicht zugleich Vergleich sein
         _live.PropertyChanged += (_, e) =>
