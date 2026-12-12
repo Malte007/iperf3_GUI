@@ -13,8 +13,16 @@ public interface IIperfTestService
     IAsyncEnumerable<IperfEreignis> StartenAsync(string iperfPfad, IperfVersion version, TestConfig config, CancellationToken ct = default);
 }
 
-public sealed class IperfTestService(IIperfRunner runner) : IIperfTestService
+/// <param name="runner">Startet den iperf3-Prozess.</param>
+/// <param name="stilleGrenze">
+/// Kommt so lange keine Ausgabe, gilt die Verbindung als hängend: Prozess beenden und
+/// <see cref="FehlerArt.Zeitueberschreitung"/> melden. Standard: 15 s.
+/// </param>
+public sealed class IperfTestService(IIperfRunner runner, TimeSpan? stilleGrenze = null) : IIperfTestService
 {
+    public static readonly TimeSpan StandardStille = TimeSpan.FromSeconds(15);
+    private readonly TimeSpan _stille = stilleGrenze ?? StandardStille;
+
     public async IAsyncEnumerable<IperfEreignis> StartenAsync(
         string iperfPfad, IperfVersion version, TestConfig config, [EnumeratorCancellation] CancellationToken ct = default)
     {
@@ -30,8 +38,12 @@ public sealed class IperfTestService(IIperfRunner runner) : IIperfTestService
         var stderr = new List<string>();
         IperfEreignis? abschluss = null;
 
+        // Wächter: bricht ab, wenn zu lange keine Zeile kommt; wird bei jeder Zeile neu gestellt
+        using var waechter = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        waechter.CancelAfter(_stille);
+
         // Abbruch nicht als Ausnahme durchreichen, sondern als "Gestoppt" melden
-        await using var zeilen = runner.AusfuehrenAsync(iperfPfad, args, ct).GetAsyncEnumerator(CancellationToken.None);
+        await using var zeilen = runner.AusfuehrenAsync(iperfPfad, args, waechter.Token).GetAsyncEnumerator(CancellationToken.None);
         while (true)
         {
             bool weiter;
@@ -40,6 +52,7 @@ public sealed class IperfTestService(IIperfRunner runner) : IIperfTestService
             if (!weiter) break;
 
             var zeile = zeilen.Current;
+            waechter.CancelAfter(_stille);
             if (zeile.IstFehlerkanal)
             {
                 stderr.Add(zeile.Text);
@@ -57,9 +70,11 @@ public sealed class IperfTestService(IIperfRunner runner) : IIperfTestService
             yield return new FehlerEreignis(FehlerArt.Gestoppt, "Test gestoppt.");
         else if (abschluss is not null)
             yield return abschluss;
+        else if (waechter.IsCancellationRequested)
+            yield return new FehlerEreignis(FehlerArt.Zeitueberschreitung, "Keine Antwort vom Server.");
         else if (stderr.Count > 0)
             yield return FehlerEreignis.AusText(string.Join(" ", stderr));
         else
-            yield return new FehlerEreignis(FehlerArt.Sonstiges, $"iperf3 beendet ohne Ergebnis (Code {runner.LetzterExitCode}).");
+            yield return new FehlerEreignis(FehlerArt.Sonstiges, $"iperf3 unerwartet beendet (Code {runner.LetzterExitCode}).");
     }
 }

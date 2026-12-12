@@ -35,18 +35,21 @@ internal sealed class FakeLinuxUmgebung : IUmgebung
 }
 
 /// <summary>
-/// Spielt eine echte iperf3-Ausgabe ab. Mit <see cref="Warten"/> hält der „Prozess“ nach der
-/// ersten Zeile an, bis der Test gestoppt wird.
+/// Spielt echte iperf3-Ausgaben ab: beim n-ten Start die n-te Datei (die letzte wiederholt sich).
+/// Mit <see cref="Warten"/> hält der „Prozess“ nach der ersten Zeile an, bis der Test gestoppt wird.
 /// </summary>
-internal sealed class DateiRunner(string datei) : IIperfRunner
+internal sealed class DateiRunner(params string[] dateien) : IIperfRunner
 {
     public bool Warten { get; init; }
     public IReadOnlyList<string>? Argumente { get; private set; }
+    public int Aufrufe { get; private set; }
     public int? LetzterExitCode => 0;
 
     public async IAsyncEnumerable<AusgabeZeile> AusfuehrenAsync(string programm, IReadOnlyList<string> argumente, [EnumeratorCancellation] CancellationToken ct = default)
     {
         Argumente = argumente;
+        var datei = dateien[Math.Min(Aufrufe++, dateien.Length - 1)];
+        await Task.Yield();
         foreach (var z in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Testdaten", datei)))
         {
             yield return new AusgabeZeile(z, false);

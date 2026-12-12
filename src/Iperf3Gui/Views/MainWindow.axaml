@@ -18,7 +18,7 @@
           <TextBlock Text="iperf3" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
                      Foreground="{DynamicResource Akzent}" Margin="6,0,20,0" />
           <TextBox x:Name="HostEingabe" Grid.Column="1" Classes="host" Text="{Binding Config.Host}"
-                   Watermark="Server (Host oder IP)" IsEnabled="{Binding Config.Bearbeitbar}" />
+                   PlaceholderText="Server (Host oder IP)" IsEnabled="{Binding Config.Bearbeitbar}" />
           <Button x:Name="StartStopKnopf" Grid.Column="2" Classes="start" Margin="12,0,0,0" MinWidth="120"
                   HorizontalContentAlignment="Center" FontSize="16"
                   Content="{Binding Live.StartStopText}" Command="{Binding Live.StartStopCommand}" />
@@ -85,7 +85,7 @@
               <Grid ColumnDefinitions="*,Auto,50">
                 <TextBlock Classes="feldname" Text="Paketgröße" />
                 <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.PaketGroesse}" Minimum="1" Maximum="1048576"
-                               FormatString="0" Watermark="Std." />
+                               FormatString="0" PlaceholderText="Std." />
                 <TextBlock Grid.Column="2" Classes="klein" Text="Byte" VerticalAlignment="Center" Margin="8,0,0,0" />
               </Grid>
             </StackPanel>

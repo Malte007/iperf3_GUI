@@ -13,11 +13,15 @@ public sealed partial record IperfVersion(int Major, int Minor, int Patch) : ICo
     /// <summary>Ab dieser Version gibt es <c>--bidir</c>.</summary>
     public static readonly IperfVersion BidirAb = new(3, 7, 0);
 
+    /// <summary>Ab dieser Version gibt es <c>--connect-timeout</c>.</summary>
+    public static readonly IperfVersion ConnectTimeoutAb = new(3, 2, 0);
+
     /// <summary>Empfohlene Mindestversion; darunter erscheint ein Warnhinweis.</summary>
     public static readonly IperfVersion Empfohlen = JsonStreamAb;
 
     public bool UnterstuetztJsonStream => this >= JsonStreamAb;
     public bool UnterstuetztBidir => this >= BidirAb;
+    public bool UnterstuetztConnectTimeout => this >= ConnectTimeoutAb;
 
     // Erste Zeile z. B. "iperf 3.16 (cJSON 1.7.15)" oder "iperf 3.17.1 (cJSON 1.7.15)"
     [GeneratedRegex(@"^\s*iperf\s+(?<maj>\d+)\.(?<min>\d+)(?:\.(?<pat>\d+))?", RegexOptions.Multiline)]

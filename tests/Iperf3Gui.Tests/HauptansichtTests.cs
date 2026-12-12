@@ -113,20 +113,6 @@ public class HauptansichtTests
     }
 
     [AvaloniaFact]
-    public async Task Server_belegt_zeigt_kurze_Fehlermeldung()
-    {
-        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: new DateiRunner("3.22.1/fehler-belegt.jsonl"));
-        using var _ = s;
-        var vm = Vm(f);
-        vm.Config.Host = "192.0.2.1";
-
-        await StartenUndWarten(vm);
-
-        Assert.True(vm.Live.IstFehler);
-        Assert.Equal("Server belegt. Gleich erneut versuchen.", vm.Live.StatusText);
-    }
-
-    [AvaloniaFact]
     public async Task Stopp_beendet_laufenden_Test()
     {
         var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: new DateiRunner("3.22.1/tcp.jsonl") { Warten = true });

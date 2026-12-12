@@ -41,4 +41,24 @@ public class IperfRunnerTests
 
         Assert.True(uhr.Elapsed < TimeSpan.FromSeconds(10), $"Abbruch dauerte {uhr.Elapsed}");
     }
+
+    [Fact]
+    public async Task AlleBeenden_raeumt_laufende_Prozesse_auf()
+    {
+        var runner = new IperfRunner();
+        var (p, a) = Shell("echo start; sleep 30", "echo start& ping -n 30 127.0.0.1 >nul");
+        var uhr = Stopwatch.StartNew();
+        var zeilen = 0;
+
+        await foreach (var z in runner.AusfuehrenAsync(p, a, TestContext.Current.CancellationToken))
+        {
+            zeilen++;
+            Assert.True(IperfRunner.AnzahlLaufend >= 1);
+            IperfRunner.AlleBeenden(); // wie beim Schließen der App
+        }
+
+        Assert.Equal(1, zeilen);
+        Assert.True(uhr.Elapsed < TimeSpan.FromSeconds(10));
+        Assert.NotEqual(0, runner.LetzterExitCode);
+    }
 }
