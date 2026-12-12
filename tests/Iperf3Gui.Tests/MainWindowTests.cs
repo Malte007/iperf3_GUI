@@ -21,7 +21,7 @@ public class MainWindowTests
     }
 
     [AvaloniaFact]
-    public void Testdiagramm_wird_gerendert()
+    public void Hauptansicht_wird_gerendert()
     {
         var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Bereit));
         using var _ = services;
@@ -30,8 +30,8 @@ public class MainWindowTests
 
         using var frame = fenster.CaptureRenderedFrame();
         Assert.NotNull(frame);
-        Screenshot.Speichern(frame, "testdiagramm.png");
-        Assert.True(Screenshot.AnzahlFarben(frame) > 10, "Frame wirkt leer – Diagramm nicht gezeichnet?");
+        Screenshot.Speichern(frame, "leere-hauptansicht.png");
+        Assert.True(Screenshot.AnzahlFarben(frame) > 10, "Frame wirkt leer – Oberfläche nicht gezeichnet?");
     }
 
     [Theory]

@@ -6,17 +6,138 @@
         x:Class="Iperf3Gui.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Iperf3Gui"
-        Width="1100" Height="700" MinWidth="800" MinHeight="500">
+        Width="1100" Height="700" MinWidth="820" MinHeight="520">
+
+  <Window.Styles>
+    <!-- Kennzahl-Kachel: kleine Beschriftung, große Zahl -->
+    <Style Selector="Border.kachel">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="MinWidth" Value="120" />
+    </Style>
+    <Style Selector="Border.kachel TextBlock.label">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector="Border.kachel TextBlock.wert">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.feld">
+      <Setter Property="Margin" Value="0,10,0,4" />
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.fehler">
+      <Setter Property="Foreground" Value="{DynamicResource SystemErrorTextColor}" />
+    </Style>
+  </Window.Styles>
+
   <Panel>
-    <!-- Hauptbildschirm; Aufbau laut Konzept folgt in M4 -->
-    <DockPanel Margin="16">
-      <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0"
-                 Text="{Binding Start.StatusZeile}" Opacity="0.7" />
-      <lvc:CartesianChart x:Name="Diagramm"
-                          Series="{Binding Serien}"
-                          XAxes="{Binding XAchsen}"
-                          YAxes="{Binding YAchsen}" />
-    </DockPanel>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+
+      <!-- Kopfzeile: Ziel und Start/Stopp -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+        <TextBox x:Name="HostEingabe" Text="{Binding Config.Host}" Watermark="Server (Host oder IP)"
+                 IsEnabled="{Binding Config.Bearbeitbar}" FontSize="16" />
+        <Button x:Name="StartStopKnopf" Grid.Column="1" Margin="8,0,0,0" MinWidth="110"
+                HorizontalContentAlignment="Center" Classes="accent" FontSize="16"
+                Content="{Binding Live.StartStopText}" Command="{Binding Live.StartStopCommand}" />
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="230,*">
+
+        <!-- Testoptionen -->
+        <ScrollViewer Grid.Column="0" Margin="0,0,16,0">
+          <StackPanel IsEnabled="{Binding Config.Bearbeitbar}">
+            <TextBlock Classes="feld" Text="Protokoll" Margin="0,0,0,4" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <RadioButton GroupName="proto" Content="TCP" IsChecked="{Binding Config.IstTcp}" />
+              <RadioButton x:Name="UdpWahl" GroupName="proto" Content="UDP" IsChecked="{Binding Config.IstUdp}" />
+            </StackPanel>
+
+            <TextBlock Classes="feld" Text="Dauer (s)" />
+            <NumericUpDown Value="{Binding Config.Dauer}" Minimum="1" Maximum="86400" Increment="5" FormatString="0" />
+
+            <TextBlock Classes="feld" Text="Streams" />
+            <NumericUpDown Value="{Binding Config.Streams}" Minimum="1" Maximum="128" FormatString="0" />
+
+            <CheckBox Margin="0,12,0,0" Content="Reverse (Server sendet)" IsChecked="{Binding Config.Reverse}" />
+            <CheckBox Content="Bidirektional" IsChecked="{Binding Config.Bidirektional}"
+                      IsEnabled="{Binding Config.BidirVerfuegbar}" />
+
+            <Expander Header="Erweitert" Margin="0,12,0,0" HorizontalAlignment="Stretch">
+              <StackPanel>
+                <TextBlock Classes="feld" Text="Port" Margin="0,0,0,4" />
+                <NumericUpDown Value="{Binding Config.Port}" Minimum="1" Maximum="65535" FormatString="0" />
+
+                <TextBlock Classes="feld" Text="UDP-Bandbreite (Mbit/s)" />
+                <NumericUpDown Value="{Binding Config.UdpMbit}" Minimum="0.001" Maximum="100000"
+                               Increment="10" IsEnabled="{Binding Config.IstUdp}" />
+
+                <TextBlock Classes="feld" Text="Paketgröße (Byte)" />
+                <NumericUpDown Value="{Binding Config.PaketGroesse}" Minimum="1" Maximum="1048576"
+                               FormatString="0" Watermark="Standard" />
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Kennzahlen und Live-Diagramm -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+          <WrapPanel Grid.Row="0">
+            <Border Classes="kachel" IsVisible="{Binding Live.ZeigeSenden}">
+              <StackPanel>
+                <TextBlock Classes="label" Text="↑ Senden" />
+                <TextBlock Classes="wert" x:Name="SendenWert" Text="{Binding Live.SendenAktuell}" />
+                <TextBlock Classes="label" Text="{Binding Live.SendenSchnitt, StringFormat='Ø {0}'}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="kachel" IsVisible="{Binding Live.ZeigeEmpfangen}">
+              <StackPanel>
+                <TextBlock Classes="label" Text="↓ Empfangen" />
+                <TextBlock Classes="wert" Text="{Binding Live.EmpfangenAktuell}" />
+                <TextBlock Classes="label" Text="{Binding Live.EmpfangenSchnitt, StringFormat='Ø {0}'}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="kachel" IsVisible="{Binding Live.Retransmits, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel>
+                <TextBlock Classes="label" Text="Retransmits" />
+                <TextBlock Classes="wert" Text="{Binding Live.Retransmits}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="kachel" IsVisible="{Binding Live.Jitter, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel>
+                <TextBlock Classes="label" Text="Jitter" />
+                <TextBlock Classes="wert" Text="{Binding Live.Jitter}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="kachel" IsVisible="{Binding Live.Verlust, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel>
+                <TextBlock Classes="label" Text="Verlust" />
+                <TextBlock Classes="wert" Text="{Binding Live.Verlust}" />
+              </StackPanel>
+            </Border>
+          </WrapPanel>
+
+          <ProgressBar Grid.Row="1" Height="3" MinHeight="3" Margin="0,0,0,4"
+                       Value="{Binding Live.Fortschritt}" IsVisible="{Binding Live.Laeuft}" />
+
+          <lvc:CartesianChart Grid.Row="2" x:Name="Diagramm"
+                              Series="{Binding Live.Serien}"
+                              XAxes="{Binding Live.XAchsen}"
+                              YAxes="{Binding Live.YAchsen}"
+                              LegendPosition="Bottom" />
+        </Grid>
+      </Grid>
+
+      <!-- Statuszeile: Meldung links, iperf3-Version rechts -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+        <TextBlock x:Name="MeldungText" Text="{Binding Live.StatusText}" Classes.fehler="{Binding Live.IstFehler}" />
+        <TextBlock x:Name="StatusText" Grid.Column="1" Text="{Binding Start.StatusZeile}" Opacity="0.6" />
+      </Grid>
+    </Grid>
 
     <!-- Start-Hinweis liegt über allem, solange iperf3 fehlt oder veraltet ist -->
     <views:StartOverlay x:Name="Overlay" DataContext="{Binding Start}"

@@ -12,5 +12,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Iperf3Gui\Iperf3Gui.csproj" />
+    <!-- Echte iperf3-Ausgaben aus den Core-Tests mitbenutzen -->
+    <None Include="..\Iperf3Gui.Core.Tests\Testdaten\**" LinkBase="Testdaten" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

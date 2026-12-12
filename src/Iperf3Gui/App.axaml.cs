@@ -46,7 +46,10 @@ public partial class App : Application
             (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
 
         // ViewModels und Views
+        services.AddSingleton<Func<IIperfTestService>>(sp => () => sp.GetRequiredService<IIperfTestService>());
         services.AddSingleton<StartViewModel>();
+        services.AddSingleton<TestConfigViewModel>();
+        services.AddSingleton<LiveViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
 

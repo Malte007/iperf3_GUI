@@ -13,5 +13,7 @@ public partial class MainWindow : Window
     {
         DataContext = viewModel;
         Opened += async (_, _) => await viewModel.Start.PruefenAsync();
+        // Laufenden Test beim Schließen beenden, damit kein iperf3-Prozess übrig bleibt
+        Closing += (_, _) => viewModel.Live.Stoppen();
     }
 }
