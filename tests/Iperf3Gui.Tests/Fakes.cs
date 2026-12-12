@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using Iperf3Gui.Core.Models;
@@ -33,6 +34,28 @@ internal sealed class FakeLinuxUmgebung : IUmgebung
     public string? Variable(string name) => null;
 }
 
+/// <summary>
+/// Spielt eine echte iperf3-Ausgabe ab. Mit <see cref="Warten"/> hält der „Prozess“ nach der
+/// ersten Zeile an, bis der Test gestoppt wird.
+/// </summary>
+internal sealed class DateiRunner(string datei) : IIperfRunner
+{
+    public bool Warten { get; init; }
+    public IReadOnlyList<string>? Argumente { get; private set; }
+    public int? LetzterExitCode => 0;
+
+    public async IAsyncEnumerable<AusgabeZeile> AusfuehrenAsync(string programm, IReadOnlyList<string> argumente, [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        Argumente = argumente;
+        foreach (var z in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Testdaten", datei)))
+        {
+            yield return new AusgabeZeile(z, false);
+            if (Warten)
+                await Task.Delay(Timeout.Infinite, ct);
+        }
+    }
+}
+
 /// <summary>Einstellungen nur im Speicher; zählt Speichervorgänge.</summary>
 internal sealed class FakeSettings : ISettingsService
 {
@@ -44,7 +67,8 @@ internal sealed class FakeSettings : ISettingsService
 internal static class TestHilfe
 {
     /// <summary>Erzeugt das Hauptfenster mit Fakes, zeigt es und lässt den Start-Check laufen.</summary>
-    public static (MainWindow Fenster, ServiceProvider Services) FensterMit(FakeLocator locator, string? auswahl = null, FakeSettings? settings = null)
+    public static (MainWindow Fenster, ServiceProvider Services) FensterMit(
+        FakeLocator locator, string? auswahl = null, FakeSettings? settings = null, IIperfRunner? runner = null)
     {
         var services = App.ConfigureServices(s =>
         {
@@ -52,6 +76,8 @@ internal static class TestHilfe
             s.AddSingleton<IDateiAuswahl>(new FakeDateiAuswahl(auswahl));
             s.AddSingleton<IUmgebung>(new FakeLinuxUmgebung());
             s.AddSingleton<ISettingsService>(settings ?? new FakeSettings());
+            if (runner is not null)
+                s.AddSingleton(runner);
         });
         var fenster = services.GetRequiredService<MainWindow>();
         fenster.Show();

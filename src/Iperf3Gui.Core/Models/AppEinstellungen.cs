@@ -11,4 +11,7 @@ public sealed class AppEinstellungen
     /// Version erscheint der Hinweis erneut.
     /// </summary>
     public string? VeraltetBestaetigtFuerVersion { get; set; }
+
+    /// <summary>Zuletzt genutzte Testeinstellungen (Host, Optionen), beim Start wiederhergestellt.</summary>
+    public TestConfig? LetzteKonfiguration { get; set; }
 }

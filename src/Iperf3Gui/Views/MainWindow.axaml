@@ -6,17 +6,205 @@
         x:Class="Iperf3Gui.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Iperf3Gui"
-        Width="1100" Height="700" MinWidth="800" MinHeight="500">
+        Background="{DynamicResource Hintergrund}"
+        Width="1180" Height="760" MinWidth="900" MinHeight="580">
+
   <Panel>
-    <!-- Hauptbildschirm; Aufbau laut Konzept folgt in M4 -->
-    <DockPanel Margin="16">
-      <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0"
-                 Text="{Binding Start.StatusZeile}" Opacity="0.7" />
-      <lvc:CartesianChart x:Name="Diagramm"
-                          Series="{Binding Serien}"
-                          XAxes="{Binding XAchsen}"
-                          YAxes="{Binding YAchsen}" />
-    </DockPanel>
+    <Grid RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="280,*" Margin="20">
+
+      <!-- Kopfzeile: Titel, Ziel, Start/Stopp -->
+      <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="karte" Padding="14" Margin="0,0,0,16">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="iperf3" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                     Foreground="{DynamicResource Akzent}" Margin="6,0,20,0" />
+          <TextBox x:Name="HostEingabe" Grid.Column="1" Classes="host" Text="{Binding Config.Host}"
+                   Watermark="Server (Host oder IP)" IsEnabled="{Binding Config.Bearbeitbar}" />
+          <Button x:Name="StartStopKnopf" Grid.Column="2" Classes="start" Margin="12,0,0,0" MinWidth="120"
+                  HorizontalContentAlignment="Center" FontSize="16"
+                  Content="{Binding Live.StartStopText}" Command="{Binding Live.StartStopCommand}" />
+        </Grid>
+      </Border>
+
+      <!-- Karte „Test“: alle Optionen kompakt -->
+      <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Classes="karte" Margin="0,0,16,0" VerticalAlignment="Stretch">
+        <ScrollViewer>
+          <StackPanel Spacing="14" IsEnabled="{Binding Config.Bearbeitbar}">
+            <TextBlock Classes="titel" Text="Test" />
+
+            <!-- TCP/UDP als Segment-Umschalter -->
+            <Border Background="{DynamicResource KarteFeld}" CornerRadius="10" Padding="3">
+              <UniformGrid Columns="2">
+                <RadioButton Classes="segment" GroupName="proto" Content="TCP" IsChecked="{Binding Config.IstTcp}" />
+                <RadioButton x:Name="UdpWahl" Classes="segment" GroupName="proto" Content="UDP" IsChecked="{Binding Config.IstUdp}" />
+              </UniformGrid>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto,50">
+              <TextBlock Classes="feldname" Text="Dauer" />
+              <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Dauer}" Minimum="1" Maximum="86400" FormatString="0" />
+              <TextBlock Grid.Column="2" Classes="klein" Text="s" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto,50">
+              <TextBlock Classes="feldname" Text="Streams" />
+              <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Streams}" Minimum="1" Maximum="128" FormatString="0" />
+            </Grid>
+
+            <Rectangle Height="1" Fill="{DynamicResource Trennlinie}" />
+
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Classes="feldname" Text="Reverse" />
+                <TextBlock Classes="klein" Text="Server sendet" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" Classes="kompakt" IsChecked="{Binding Config.Reverse}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding Config.BidirVerfuegbar}">
+              <StackPanel>
+                <TextBlock Classes="feldname" Text="Bidirektional" />
+                <TextBlock Classes="klein" Text="Beide Richtungen" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" Classes="kompakt" IsChecked="{Binding Config.Bidirektional}" />
+            </Grid>
+
+            <Rectangle Height="1" Fill="{DynamicResource Trennlinie}" />
+
+            <!-- Erweitert: klappt bei Bedarf auf -->
+            <ToggleButton x:Name="ErweitertKnopf" Classes="link" Content="Erweitert ▾" />
+            <StackPanel Spacing="12" IsVisible="{Binding #ErweitertKnopf.IsChecked}">
+              <Grid ColumnDefinitions="*,Auto,50">
+                <TextBlock Classes="feldname" Text="Port" />
+                <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Port}" Minimum="1" Maximum="65535" FormatString="0" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto,50" IsEnabled="{Binding Config.IstUdp}">
+                <TextBlock Classes="feldname" Text="UDP-Rate" />
+                <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.UdpMbit}" Minimum="0.001" Maximum="100000" />
+                <TextBlock Grid.Column="2" Classes="klein" Text="Mbit/s" VerticalAlignment="Center" Margin="8,0,0,0" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto,50">
+                <TextBlock Classes="feldname" Text="Paketgröße" />
+                <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.PaketGroesse}" Minimum="1" Maximum="1048576"
+                               FormatString="0" Watermark="Std." />
+                <TextBlock Grid.Column="2" Classes="klein" Text="Byte" VerticalAlignment="Center" Margin="8,0,0,0" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Kennzahlen als Kacheln; beim Überfahren erscheint ein Tooltip oberhalb -->
+      <UniformGrid Grid.Row="1" Grid.Column="1" Rows="1" Margin="0,0,0,16">
+        <UniformGrid.Styles>
+          <Style Selector="Border.karte">
+            <Setter Property="ToolTip.Placement" Value="Top" />
+            <Setter Property="ToolTip.VerticalOffset" Value="-6" />
+            <Setter Property="ToolTip.ShowDelay" Value="300" />
+          </Style>
+        </UniformGrid.Styles>
+        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeSenden}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Classes="tipp-titel" Text="Senden" />
+              <TextBlock Classes="tipp-text" Text="Vom Client zum Server. Ø = Durchschnitt." />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource SendenBrush}" VerticalAlignment="Center" />
+              <TextBlock Classes="klein" Text="Senden" />
+            </StackPanel>
+            <TextBlock Classes="zahl" x:Name="SendenWert" Text="{Binding Live.SendenAktuell}" />
+            <TextBlock Classes="klein" Text="{Binding Live.SendenSchnitt, StringFormat='Ø {0}'}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeEmpfangen}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Classes="tipp-titel" Text="Empfangen" />
+              <TextBlock Classes="tipp-text" Text="Vom Server zum Client. Ø = Durchschnitt." />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
+              <TextBlock Classes="klein" Text="Empfangen" />
+            </StackPanel>
+            <TextBlock Classes="zahl" Text="{Binding Live.EmpfangenAktuell}" />
+            <TextBlock Classes="klein" Text="{Binding Live.EmpfangenSchnitt, StringFormat='Ø {0}'}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="RetransmitKachel" Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.Retransmits, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Classes="tipp-titel" Text="Retransmits" />
+              <TextBlock Classes="tipp-text" Text="Erneut gesendete TCP-Pakete. Viele deuten auf Verlust oder Überlast hin." />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="klein" Text="Retransmits" />
+            <TextBlock Classes="zahl" Text="{Binding Live.Retransmits}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.Jitter, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Classes="tipp-titel" Text="Jitter" />
+              <TextBlock Classes="tipp-text" Text="Schwankung der Laufzeit (UDP). Kleiner ist besser." />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="klein" Text="Jitter" />
+            <TextBlock Classes="zahl" Text="{Binding Live.Jitter}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="karte" IsVisible="{Binding Live.Verlust, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Classes="tipp-titel" Text="Verlust" />
+              <TextBlock Classes="tipp-text" Text="Anteil verlorener UDP-Pakete." />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="klein" Text="Verlust" />
+            <TextBlock Classes="zahl" Text="{Binding Live.Verlust}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <!-- Diagramm-Karte -->
+      <Border Grid.Row="2" Grid.Column="1" Classes="karte">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="titel" Text="Durchsatz" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Live.ZeigeSenden}">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource SendenBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="klein" Text="Senden" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Live.ZeigeEmpfangen}">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="klein" Text="Empfangen" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <ProgressBar Grid.Row="1" Height="3" MinHeight="3" Margin="0,10,0,0"
+                       Foreground="{DynamicResource Akzent}" Background="{DynamicResource Trennlinie}"
+                       Value="{Binding Live.Fortschritt}" IsVisible="{Binding Live.Laeuft}" />
+          <lvc:CartesianChart Grid.Row="2" x:Name="Diagramm" Margin="0,8,0,0"
+                              Series="{Binding Live.Serien}"
+                              XAxes="{Binding Live.XAchsen}"
+                              YAxes="{Binding Live.YAchsen}" />
+        </Grid>
+      </Border>
+
+      <!-- Statuszeile: Meldung links, iperf3-Version rechts -->
+      <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="4,12,4,0">
+        <TextBlock x:Name="MeldungText" Classes="klein" FontSize="13" Text="{Binding Live.StatusText}"
+                   Classes.fehler="{Binding Live.IstFehler}" />
+        <TextBlock x:Name="StatusText" Grid.Column="1" Classes="klein" Text="{Binding Start.StatusZeile}" />
+      </Grid>
+    </Grid>
 
     <!-- Start-Hinweis liegt über allem, solange iperf3 fehlt oder veraltet ist -->
     <views:StartOverlay x:Name="Overlay" DataContext="{Binding Start}"
