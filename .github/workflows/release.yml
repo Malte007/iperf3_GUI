@@ -1,0 +1,81 @@
+# Baut, testet und veröffentlicht die App nur bei einem Tag-Push.
+#   v1.2.0        -> normales Release
+#   v1.2.0-beta.1 -> Pre-Release (alles mit Bindestrich nach der Version)
+# Nach dem Release werden alle Workflow-Artefakte des Repositories gelöscht.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  test:
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rid: [linux-x64, win-x64, osx-x64, osx-arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Veröffentlichen (self-contained, eine Datei)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          dotnet publish src/Iperf3Gui -c Release -r ${{ matrix.rid }} --self-contained \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=none -p:Version="$VERSION" -o out
+          cp LICENSE README.md out/
+          cd out && zip -r "../Iperf3Gui-$VERSION-${{ matrix.rid }}.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Iperf3Gui-${{ matrix.rid }}
+          path: Iperf3Gui-*.zip
+          retention-days: 1
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: GitHub-Release anlegen oder aktualisieren
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          PRE=""; [[ "$TAG" == *-* ]] && PRE="--prerelease"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber
+          else
+            gh release create "$TAG" dist/*.zip --title "$TAG" --generate-notes --verify-tag $PRE
+          fi
+      - name: Workflow-Artefakte löschen (Platz sparen)
+        run: |
+          gh api "repos/$GH_REPO/actions/artifacts?per_page=100" --jq '.artifacts[].id' |
+            while read -r id; do gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id"; done
