@@ -12,7 +12,7 @@ public class IperfArgumenteTests
     public void Standard_TCP_mit_json_stream()
     {
         var args = IperfArgumente.Erzeugen(new TestConfig { Host = "192.168.0.165" }, Neu);
-        Assert.Equal(["-c", "192.168.0.165", "-p", "5201", "-t", "10", "-i", "1", "--json-stream"], args);
+        Assert.Equal(["-c", "192.168.0.165", "-p", "5201", "-t", "10", "-i", "1", "--connect-timeout", "5000", "--json-stream"], args);
     }
 
     [Fact]
@@ -24,6 +24,10 @@ public class IperfArgumenteTests
     }
 
     [Fact]
+    public void Sehr_alte_Version_ohne_connect_timeout() =>
+        Assert.DoesNotContain("--connect-timeout", IperfArgumente.Erzeugen(new TestConfig { Host = "h" }, new IperfVersion(3, 1, 7)));
+
+    [Fact]
     public void Alle_Optionen()
     {
         var c = new TestConfig
@@ -32,7 +36,7 @@ public class IperfArgumenteTests
             UdpBitsProSekunde = 50_000_000, Bidirektional = true, PaketGroesse = 1400,
         };
         Assert.Equal(
-            ["-c", "h", "-p", "5999", "-t", "30", "-i", "1", "-P", "4", "-u", "-b", "50000000", "--bidir", "-l", "1400", "--json-stream"],
+            ["-c", "h", "-p", "5999", "-t", "30", "-i", "1", "-P", "4", "-u", "-b", "50000000", "--bidir", "-l", "1400", "--connect-timeout", "5000", "--json-stream"],
             IperfArgumente.Erzeugen(c, Neu));
     }
 

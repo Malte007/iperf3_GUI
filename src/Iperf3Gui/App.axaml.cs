@@ -22,7 +22,13 @@ public partial class App : Application
 
         // Hauptfenster aus dem Container holen, ViewModel wird injiziert
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
             desktop.MainWindow = Services.GetRequiredService<MainWindow>();
+            // Beim Beenden kein iperf3 zurücklassen, auch bei Abbruch über das System
+            desktop.Exit += (_, _) => IperfRunner.AlleBeenden();
+        }
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => IperfRunner.AlleBeenden();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => IperfRunner.AlleBeenden();
 
         base.OnFrameworkInitializationCompleted();
     }

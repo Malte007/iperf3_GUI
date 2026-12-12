@@ -96,4 +96,47 @@ public class IperfTestServiceTests
             yield return new AusgabeZeile(zeile, true);
         }
     }
+
+    /// <summary>Liefert die angegebenen Zeilen und hängt danach, bis abgebrochen wird.</summary>
+    private sealed class HaengenderRunner(params string[] zeilen) : IIperfRunner
+    {
+        public bool Abgebrochen { get; private set; }
+        public int? LetzterExitCode => null;
+
+        public async IAsyncEnumerable<AusgabeZeile> AusfuehrenAsync(string programm, IReadOnlyList<string> argumente, [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            foreach (var z in zeilen)
+                yield return new AusgabeZeile(z, false);
+            try { await Task.Delay(Timeout.Infinite, ct); }
+            finally { Abgebrochen = true; }
+        }
+    }
+
+    [Fact]
+    public async Task Stille_Verbindung_meldet_Zeitueberschreitung()
+    {
+        var start = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Testdaten", "3.22.1/tcp.jsonl")).First();
+        var runner = new HaengenderRunner(start);
+        var liste = new List<IperfEreignis>();
+        await foreach (var e in new IperfTestService(runner, TimeSpan.FromMilliseconds(200))
+                           .StartenAsync("/x/iperf3", new IperfVersion(3, 22, 1), new TestConfig { Host = "h" }, TestContext.Current.CancellationToken))
+            liste.Add(e);
+
+        Assert.IsType<VerbundenEreignis>(liste[0]);
+        Assert.Equal(FehlerArt.Zeitueberschreitung, Assert.IsType<FehlerEreignis>(liste[^1]).Art);
+        Assert.True(runner.Abgebrochen); // Prozess wurde beendet
+    }
+
+    [Fact]
+    public async Task Nutzerstopp_bleibt_Gestoppt_trotz_Waechter()
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cts.CancelAfter(100);
+        var liste = new List<IperfEreignis>();
+        await foreach (var e in new IperfTestService(new HaengenderRunner(), TimeSpan.FromSeconds(30))
+                           .StartenAsync("/x/iperf3", new IperfVersion(3, 22, 1), new TestConfig { Host = "h" }, cts.Token))
+            liste.Add(e);
+
+        Assert.Equal(FehlerArt.Gestoppt, Assert.IsType<FehlerEreignis>(Assert.Single(liste)).Art);
+    }
 }

@@ -72,6 +72,12 @@ public partial class LiveViewModel : ViewModelBase
     [ObservableProperty] private string? _jitter;
     [ObservableProperty] private string? _verlust;
 
+    /// <summary>So oft wird bei „Server belegt“ automatisch neu versucht.</summary>
+    public const int MaxNeueVersuche = 3;
+
+    /// <summary>Wartezeit vor einem neuen Versuch in Sekunden (Tests setzen 0).</summary>
+    public int WarteSekunden { get; set; } = 5;
+
     private bool KannStarten() =>
         Laeuft || (_start.Status is { Nutzbar: true } && !string.IsNullOrWhiteSpace(_config.Host));
 
@@ -105,8 +111,24 @@ public partial class LiveViewModel : ViewModelBase
 
         try
         {
-            await foreach (var e in _testService().StartenAsync(pfad, version, config, _cts.Token))
-                Verarbeiten(e, config);
+            for (var versuch = 1; ; versuch++)
+            {
+                FehlerEreignis? fehlerEreignis = null;
+                await foreach (var e in _testService().StartenAsync(pfad, version, config, _cts.Token))
+                {
+                    if (e is FehlerEreignis f) fehlerEreignis = f;
+                    else Verarbeiten(e, config);
+                }
+
+                // Server belegt: kurz warten und erneut versuchen, sonst Fehler anzeigen
+                if (fehlerEreignis is { Art: FehlerArt.ServerBelegt } && versuch <= MaxNeueVersuche
+                    && await NeuerVersuchAsync(versuch, _cts.Token))
+                    continue;
+
+                if (fehlerEreignis is not null)
+                    Verarbeiten(_cts.IsCancellationRequested ? new FehlerEreignis(FehlerArt.Gestoppt, "") : fehlerEreignis, config);
+                break;
+            }
         }
         finally
         {
@@ -115,6 +137,26 @@ public partial class LiveViewModel : ViewModelBase
             _cts.Dispose();
             _cts = null;
         }
+    }
+
+    /// <summary>Countdown bis zum neuen Versuch; <c>false</c>, wenn währenddessen gestoppt wurde.</summary>
+    private async Task<bool> NeuerVersuchAsync(int versuch, CancellationToken ct)
+    {
+        try
+        {
+            for (var s = WarteSekunden; s > 0; s--)
+            {
+                Melden($"Server belegt · neuer Versuch in {s} s ({versuch}/{MaxNeueVersuche})");
+                await Task.Delay(TimeSpan.FromSeconds(1), ct);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        if (ct.IsCancellationRequested) return false;
+        Melden("Verbinde …");
+        return true;
     }
 
     /// <summary>Laufenden Test beenden (auch beim Schließen des Fensters).</summary>
@@ -198,7 +240,9 @@ public partial class LiveViewModel : ViewModelBase
     private static string Fehlertext(FehlerEreignis f) => f.Art switch
     {
         FehlerArt.NichtErreichbar => "Server nicht erreichbar.",
-        FehlerArt.ServerBelegt => "Server belegt. Gleich erneut versuchen.",
+        FehlerArt.HostUnbekannt => "Host unbekannt.",
+        FehlerArt.Zeitueberschreitung => "Server antwortet nicht.",
+        FehlerArt.ServerBelegt => "Server belegt. Später erneut versuchen.",
         FehlerArt.Abbruch => "Verbindung abgebrochen.",
         FehlerArt.Gestoppt => "Gestoppt.",
         _ => f.Meldung,

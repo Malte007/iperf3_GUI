@@ -21,7 +21,22 @@ public interface IIperfRunner
 
 public sealed class IperfRunner : IIperfRunner
 {
+    // Alle laufenden iperf3-Prozesse, damit sie beim Beenden der App nicht übrig bleiben
+    private static readonly HashSet<Process> Laufende = [];
+
     public int? LetzterExitCode { get; private set; }
+
+    /// <summary>Anzahl der gerade laufenden iperf3-Prozesse.</summary>
+    public static int AnzahlLaufend { get { lock (Laufende) return Laufende.Count; } }
+
+    /// <summary>Beendet alle laufenden iperf3-Prozesse (z. B. beim Schließen der App).</summary>
+    public static void AlleBeenden()
+    {
+        Process[] liste;
+        lock (Laufende) liste = [.. Laufende];
+        foreach (var p in liste)
+            Beenden(p);
+    }
 
     public async IAsyncEnumerable<AusgabeZeile> AusfuehrenAsync(
         string programm, IReadOnlyList<string> argumente, [EnumeratorCancellation] CancellationToken ct = default)
@@ -48,6 +63,7 @@ public sealed class IperfRunner : IIperfRunner
         prozess.ErrorDataReceived += (_, e) => { if (e.Data is null) Schliessen(); else kanal.Writer.TryWrite(new(e.Data, true)); };
 
         prozess.Start();
+        lock (Laufende) Laufende.Add(prozess);
         prozess.BeginOutputReadLine();
         prozess.BeginErrorReadLine();
 
@@ -65,6 +81,7 @@ public sealed class IperfRunner : IIperfRunner
         {
             // Auch wenn der Aufrufer die Schleife vorzeitig verlässt: kein verwaister Prozess
             Beenden(prozess);
+            lock (Laufende) Laufende.Remove(prozess);
         }
 
         ct.ThrowIfCancellationRequested();

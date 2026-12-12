@@ -6,6 +6,9 @@ namespace Iperf3Gui.Core.Services;
 /// <summary>Übersetzt eine <see cref="TestConfig"/> in iperf3-Parameter und prüft sie vorher.</summary>
 public static class IperfArgumente
 {
+    /// <summary>So lange versucht iperf3, den Server zu erreichen.</summary>
+    public static readonly TimeSpan VerbindungsTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>Kurze, verständliche Fehlertexte; leer, wenn alles passt.</summary>
     public static IReadOnlyList<string> Pruefen(TestConfig c, IperfVersion version)
     {
@@ -41,6 +44,8 @@ public static class IperfArgumente
         if (c.Reverse) args.Add("-R");
         if (c.Bidirektional) args.Add("--bidir");
         if (c.PaketGroesse is { } l) args.AddRange(["-l", l.ToString(inv)]);
+        if (version.UnterstuetztConnectTimeout)
+            args.AddRange(["--connect-timeout", ((int)VerbindungsTimeout.TotalMilliseconds).ToString(inv)]);
 
         args.Add(version.UnterstuetztJsonStream ? "--json-stream" : "--forceflush");
         return args;

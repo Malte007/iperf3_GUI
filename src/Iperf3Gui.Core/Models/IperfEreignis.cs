@@ -3,8 +3,14 @@ namespace Iperf3Gui.Core.Models;
 /// <summary>Art eines Fehlers, damit die Oberfläche passend reagieren kann.</summary>
 public enum FehlerArt
 {
-    /// <summary>Server nicht erreichbar (Verbindung abgelehnt, Zeitüberschreitung, Host unbekannt).</summary>
+    /// <summary>Server nicht erreichbar (Verbindung abgelehnt, kein Weg zum Host).</summary>
     NichtErreichbar,
+
+    /// <summary>Hostname lässt sich nicht auflösen.</summary>
+    HostUnbekannt,
+
+    /// <summary>Keine Antwort in der erwarteten Zeit (Verbindungsaufbau oder stille Verbindung).</summary>
+    Zeitueberschreitung,
 
     /// <summary>Server bedient gerade einen anderen Test; erneuter Versuch sinnvoll.</summary>
     ServerBelegt,
@@ -43,12 +49,16 @@ public sealed record FehlerEreignis(FehlerArt Art, string Meldung) : IperfEreign
         if (i >= 0) t = t[(i + 8)..].Trim();
 
         var klein = t.ToLowerInvariant();
+        bool Hat(params string[] teile) => teile.Any(klein.Contains);
+
+        // Reihenfolge wichtig: "unable to connect … Operation now in progress" ist ein Timeout
         var art =
-            klein.Contains("server is busy") ? FehlerArt.ServerBelegt :
-            klein.Contains("unable to connect") || klein.Contains("unable to resolve") ||
-            klein.Contains("no route to host") || klein.Contains("name or service not known") ? FehlerArt.NichtErreichbar :
-            klein.Contains("control socket has closed") || klein.Contains("connection reset") ||
-            klein.Contains("broken pipe") ? FehlerArt.Abbruch :
+            Hat("server is busy") ? FehlerArt.ServerBelegt :
+            Hat("unable to resolve", "name or service not known", "nodename nor servname",
+                "no address associated", "no such host", "temporary failure in name resolution") ? FehlerArt.HostUnbekannt :
+            Hat("operation now in progress", "timed out", "timeout") ? FehlerArt.Zeitueberschreitung :
+            Hat("unable to connect", "no route to host", "network is unreachable", "connection refused") ? FehlerArt.NichtErreichbar :
+            Hat("control socket has closed", "connection reset", "broken pipe") ? FehlerArt.Abbruch :
             FehlerArt.Sonstiges;
         return new FehlerEreignis(art, t);
     }
