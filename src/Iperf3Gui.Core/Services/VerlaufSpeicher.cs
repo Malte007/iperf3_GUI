@@ -12,6 +12,9 @@ public interface IVerlaufSpeicher
 
     void Hinzufuegen(TestErgebnis ergebnis);
     void Entfernen(Guid id);
+
+    /// <summary>Löscht den kompletten Verlauf.</summary>
+    void AlleEntfernen();
 }
 
 /// <summary>Verlauf als eine JSON-Datei im Benutzerprofil, begrenzt auf die neuesten Läufe.</summary>
@@ -54,6 +57,12 @@ public sealed class JsonVerlaufSpeicher : IVerlaufSpeicher
     {
         if (_laeufe.RemoveAll(l => l.Id == id) > 0)
             Speichern();
+    }
+
+    public void AlleEntfernen()
+    {
+        _laeufe.Clear();
+        Speichern();
     }
 
     private void Speichern()

@@ -27,6 +27,9 @@ public partial class MainWindow : Window
         viewModel.DiagrammAlsPng = DiagrammSpeichern;
     }
 
+    /// <summary>Rückfrage schließen, nachdem gelöscht wurde.</summary>
+    private void AlleLoeschen_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => AlleLoeschenKnopf.Flyout?.Hide();
+
     /// <summary>Rendert die Diagramm-Karte (ohne Export-Knopf) und speichert sie als PNG.</summary>
     private void DiagrammSpeichern(string pfad)
     {

@@ -127,6 +127,34 @@ public sealed class VerlaufTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Alle_loeschen_leert_Verlauf()
+    {
+        var speicher = new FakeVerlauf();
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: Runner(), verlauf: speicher);
+        using var _ = s;
+        var vm = (MainViewModel)f.DataContext!;
+        await Laeufe(vm, DreiLaeufe[0], DreiLaeufe[1]);
+        vm.Verlauf.Eintraege[1].ImVergleich = true;
+        Assert.True(f.AlleLoeschenKnopf.IsVisible);
+
+        // Rückfrage öffnen und für die Sichtprüfung festhalten
+        f.AlleLoeschenKnopf.Flyout!.ShowAt(f.AlleLoeschenKnopf);
+        TestHilfe.Rendern();
+        using (var bild = f.CaptureRenderedFrame()!)
+            Screenshot.Speichern(bild, "verlauf-alle-loeschen.png");
+        f.AlleLoeschenKnopf.Flyout.Hide();
+
+        vm.Verlauf.AlleLoeschenCommand.Execute(null);
+        TestHilfe.Rendern();
+
+        Assert.Empty(vm.Verlauf.Eintraege);
+        Assert.Empty(speicher.Laeufe);
+        Assert.True(vm.Verlauf.IstLeer);
+        Assert.Equal(2, vm.Live.Serien.Count);
+        Assert.False(f.AlleLoeschenKnopf.IsVisible);
+    }
+
+    [AvaloniaFact]
     public async Task Export_als_csv_json_und_png()
     {
         var auswahl = new FakeDateiAuswahl(null) { ExportOrdner = _ordner };

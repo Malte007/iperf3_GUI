@@ -121,6 +121,28 @@
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
   </Style>
 
+  <!-- Flyouts und Menüs im Kartenstil -->
+  <Style Selector="FlyoutPresenter, MenuFlyoutPresenter">
+    <Setter Property="Background" Value="{DynamicResource Karte}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+
+  <!-- Knopf für unumkehrbare Aktionen (Löschen) -->
+  <Style Selector="Button.gefahr">
+    <Setter Property="Background" Value="{DynamicResource FehlerBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14,6" />
+  </Style>
+  <Style Selector="Button.gefahr:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FehlerBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Opacity" Value="0.9" />
+  </Style>
+
   <!-- Start/Stopp-Knopf in Akzentfarbe, passend zum Theme -->
   <Style Selector="Button.start">
     <Setter Property="Background" Value="{DynamicResource Akzent}" />

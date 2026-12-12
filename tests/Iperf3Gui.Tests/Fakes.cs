@@ -40,6 +40,7 @@ internal sealed class FakeVerlauf : IVerlaufSpeicher
     public IReadOnlyList<TestErgebnis> Laeufe => _laeufe;
     public void Hinzufuegen(TestErgebnis ergebnis) => _laeufe.Insert(0, ergebnis);
     public void Entfernen(Guid id) => _laeufe.RemoveAll(l => l.Id == id);
+    public void AlleEntfernen() => _laeufe.Clear();
 }
 
 internal sealed class FakeLinuxUmgebung : IUmgebung

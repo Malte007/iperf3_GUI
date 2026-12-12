@@ -76,6 +76,15 @@ public sealed class VerlaufUndExportTests : IDisposable
     }
 
     [Fact]
+    public void AlleEntfernen_wird_gespeichert()
+    {
+        var s = new JsonVerlaufSpeicher(Datei);
+        s.Hinzufuegen(Beispiel());
+        s.AlleEntfernen();
+        Assert.Empty(new JsonVerlaufSpeicher(Datei).Laeufe);
+    }
+
+    [Fact]
     public void Beschaedigte_Datei_ergibt_leeren_Verlauf()
     {
         Directory.CreateDirectory(_ordner);

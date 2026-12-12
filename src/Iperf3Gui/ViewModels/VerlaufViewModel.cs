@@ -90,6 +90,16 @@ public partial class VerlaufViewModel : ViewModelBase
         OnPropertyChanged(nameof(IstLeer));
     }
 
+    /// <summary>Löscht alle Läufe (nach Rückfrage in der Oberfläche).</summary>
+    [RelayCommand]
+    private void AlleLoeschen()
+    {
+        _speicher.AlleEntfernen();
+        Eintraege.Clear();
+        _live.VergleichSetzen([]);
+        OnPropertyChanged(nameof(IstLeer));
+    }
+
     private VerlaufEintrag Neu(TestErgebnis e) => new(e, VergleichAktualisieren);
 
     /// <summary>Häkchen geändert: Vergleich im Diagramm neu setzen und Farben zuordnen.</summary>
