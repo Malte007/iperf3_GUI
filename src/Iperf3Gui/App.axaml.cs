@@ -38,6 +38,8 @@ public partial class App : Application
         services.AddSingleton<IUmgebung, SystemUmgebung>();
         services.AddSingleton<IProzessStarter, ProzessStarter>();
         services.AddSingleton<IIperfLocator, IperfLocator>();
+        services.AddTransient<IIperfRunner, IperfRunner>();
+        services.AddTransient<IIperfTestService, IperfTestService>(); // eigener Runner je Test
 
         // UI-Services: Dateiauswahl braucht das aktuelle Hauptfenster
         services.AddSingleton<IDateiAuswahl>(_ => new DateiAuswahl(() =>
