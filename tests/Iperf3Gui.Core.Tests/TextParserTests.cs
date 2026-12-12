@@ -98,4 +98,30 @@ public class TextParserTests
         var e = Assert.IsType<IntervallEreignis>(p.Zeile("[  5]   0.00-1.00   sec   112 MBytes   941 Mbits/sec"));
         Assert.Equal(Richtung.Empfangen, e.Punkte[0].Richtung);
     }
+
+    [Theory]
+    [InlineData("3.16/tcp-parallel.txt", 68.3e9)]
+    [InlineData("3.16/udp-parallel.txt", 20.1e6)]
+    public void Parallel_316_liefert_alle_Intervalle(string datei, double summeBits)
+    {
+        // Echte Aufnahme mit -P: Die Trennlinie steht hier nach jedem Intervall
+        var e = Parsen(new TextParser(), datei);
+
+        var punkte = e.OfType<IntervallEreignis>().SelectMany(i => i.Punkte).ToList();
+        Assert.Equal([1d, 2d, 3d], punkte.Select(p => p.Sekunde));
+        var summe = Assert.Single(Assert.IsType<EndeEreignis>(e[^1]).Zusammenfassung);
+        Assert.Equal(summeBits, summe.BitsProSekunde, 1);
+    }
+
+    [Fact]
+    public void Parallel_bidir_316_liefert_beide_Richtungen_je_Intervall()
+    {
+        var e = Parsen(new TextParser(), "3.16/tcp-parallel-bidir.txt");
+
+        var punkte = e.OfType<IntervallEreignis>().SelectMany(i => i.Punkte).ToList();
+        Assert.Equal(6, punkte.Count);
+        Assert.Equal(3, punkte.Count(p => p.Richtung == Richtung.Senden));
+        Assert.Equal(47.1e9, punkte[0].BitsProSekunde, 1);
+        Assert.Equal(2, Assert.IsType<EndeEreignis>(e[^1]).Zusammenfassung.Count);
+    }
 }
