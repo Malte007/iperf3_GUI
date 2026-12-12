@@ -85,6 +85,68 @@
     <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
   </Style>
 
+  <!-- Textknopf in Akzentfarbe (z. B. „Export“) -->
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+  </Style>
+  <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+  </Style>
+  <Style Selector="Button.link:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
+  <!-- Verlaufsliste: Einträge ohne Rahmen, Auswahl dezent hinterlegt -->
+  <Style Selector="ListBox.verlauf">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.verlauf ListBoxItem">
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+  </Style>
+  <Style Selector="ListBox.verlauf ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+  </Style>
+  <Style Selector="ListBox.verlauf ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+  </Style>
+  <!-- Gesperrtes Häkchen (angezeigter Lauf oder Limit erreicht) deutlich blasser -->
+  <Style Selector="ListBox.verlauf CheckBox:disabled">
+    <Setter Property="Opacity" Value="0.3" />
+  </Style>
+  <Style Selector="ListBox.verlauf ListBoxItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+  </Style>
+
+  <!-- Flyouts und Menüs im Kartenstil -->
+  <Style Selector="FlyoutPresenter, MenuFlyoutPresenter">
+    <Setter Property="Background" Value="{DynamicResource Karte}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+
+  <!-- Knopf für unumkehrbare Aktionen (Löschen) -->
+  <Style Selector="Button.gefahr">
+    <Setter Property="Background" Value="{DynamicResource FehlerBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14,6" />
+  </Style>
+  <Style Selector="Button.gefahr:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FehlerBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Opacity" Value="0.9" />
+  </Style>
+
   <!-- Start/Stopp-Knopf in Akzentfarbe, passend zum Theme -->
   <Style Selector="Button.start">
     <Setter Property="Background" Value="{DynamicResource Akzent}" />

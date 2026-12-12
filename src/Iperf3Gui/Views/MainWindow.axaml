@@ -25,9 +25,10 @@
         </Grid>
       </Border>
 
-      <!-- Karte „Test“: alle Optionen kompakt -->
-      <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Classes="karte" Margin="0,0,16,0" VerticalAlignment="Stretch">
-        <ScrollViewer>
+      <!-- Linke Spalte: Karte „Test“ oben, „Verlauf“ füllt den Rest -->
+      <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" RowDefinitions="Auto,*" Margin="0,0,16,0">
+      <Border Classes="karte" Margin="0,0,0,16">
+        <ScrollViewer MaxHeight="430">
           <StackPanel Spacing="14" IsEnabled="{Binding Config.Bearbeitbar}">
             <TextBlock Classes="titel" Text="Test" />
 
@@ -92,6 +93,59 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
+
+      <!-- Karte „Verlauf“: Klick zeigt den Lauf, Häkchen legt ihn zum Vergleich ins Diagramm -->
+      <Border Grid.Row="1" Classes="karte" Padding="10,14" MinHeight="120">
+        <Grid RowDefinitions="Auto,*">
+          <Grid ColumnDefinitions="*,Auto" Margin="8,0,0,8">
+            <TextBlock Classes="titel" Text="Verlauf" VerticalAlignment="Center" />
+            <!-- Alle löschen mit kurzer Rückfrage -->
+            <Button x:Name="AlleLoeschenKnopf" Grid.Column="1" Classes="link" Content="Alle löschen" FontSize="12"
+                    Margin="0,-4" IsVisible="{Binding !Verlauf.IstLeer}" IsEnabled="{Binding !Live.Laeuft}">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <StackPanel Spacing="10" MaxWidth="200">
+                    <TextBlock Text="Alle Läufe löschen?" FontWeight="SemiBold" />
+                    <Button x:Name="AlleLoeschenBestaetigen" Classes="gefahr" Content="Löschen"
+                            Command="{Binding Verlauf.AlleLoeschenCommand}" Click="AlleLoeschen_Click" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </Grid>
+          <TextBlock Grid.Row="1" Classes="klein" Margin="8,0" Text="Noch keine Läufe."
+                     IsVisible="{Binding Verlauf.IstLeer}" />
+          <ListBox x:Name="VerlaufListe" Grid.Row="1" Classes="verlauf"
+                   ItemsSource="{Binding Verlauf.Eintraege}" SelectedItem="{Binding Verlauf.Ausgewaehlt}"
+                   IsEnabled="{Binding !Live.Laeuft}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:VerlaufEintrag">
+                <!-- Feste erste Spalte, damit ausgeblendete Häkchen die Texte nicht verschieben -->
+                <Grid ColumnDefinitions="28,*,Auto">
+                  <CheckBox IsChecked="{Binding ImVergleich}" IsEnabled="{Binding KannVergleichen}"
+                            IsVisible="{Binding !IstAngezeigt}"
+                            MinWidth="0" Padding="0" VerticalAlignment="Center"
+                            ToolTip.Tip="Im Diagramm vergleichen"
+                            ToolTip.ShowOnDisabled="True" />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Ellipse Width="8" Height="8" Fill="{Binding Markierung}" VerticalAlignment="Center"
+                               IsVisible="{Binding ImVergleich}" />
+                      <TextBlock Text="{Binding Titel}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Classes="klein" FontSize="11" Text="{Binding Info}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="link" Content="✕" FontSize="11" VerticalAlignment="Center"
+                          Foreground="{DynamicResource TextSekundaer}" ToolTip.Tip="Löschen"
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).Verlauf.LoeschenCommand}"
+                          CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
+      </Grid>
 
       <!-- Kennzahlen als Kacheln; beim Überfahren erscheint ein Tooltip oberhalb -->
       <UniformGrid Grid.Row="1" Grid.Column="1" Rows="1" Margin="0,0,0,16">
@@ -173,7 +227,7 @@
       </UniformGrid>
 
       <!-- Diagramm-Karte -->
-      <Border Grid.Row="2" Grid.Column="1" Classes="karte">
+      <Border x:Name="DiagrammKarte" Grid.Row="2" Grid.Column="1" Classes="karte">
         <Grid RowDefinitions="Auto,Auto,*">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="titel" Text="Durchsatz" />
@@ -186,6 +240,17 @@
                 <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
                 <TextBlock Classes="klein" Text="Empfangen" />
               </StackPanel>
+              <!-- Export des angezeigten Laufs -->
+              <Button x:Name="ExportKnopf" Classes="link" Content="Export ▾" FontSize="12" Margin="8,-4,0,-4"
+                      IsEnabled="{Binding ExportMoeglich}">
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <MenuItem Header="CSV" Command="{Binding ExportierenCommand}" CommandParameter="csv" />
+                    <MenuItem Header="JSON" Command="{Binding ExportierenCommand}" CommandParameter="json" />
+                    <MenuItem Header="PNG" Command="{Binding ExportierenCommand}" CommandParameter="png" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
             </StackPanel>
           </Grid>
           <ProgressBar Grid.Row="1" Height="3" MinHeight="3" Margin="0,10,0,0"

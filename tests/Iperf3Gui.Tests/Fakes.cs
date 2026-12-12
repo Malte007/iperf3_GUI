@@ -24,7 +24,23 @@ internal sealed class FakeLocator(IperfStatus status) : IIperfLocator
 /// <summary>Dateiauswahl, die sofort einen festen Pfad liefert.</summary>
 internal sealed class FakeDateiAuswahl(string? pfad) : IDateiAuswahl
 {
+    /// <summary>Ordner, in den „Speichern unter“ schreibt; <c>null</c> = Abbruch.</summary>
+    public string? ExportOrdner { get; set; }
+
     public Task<string?> Iperf3WaehlenAsync() => Task.FromResult(pfad);
+
+    public Task<string?> SpeichernUnterAsync(string vorschlag, string endung) =>
+        Task.FromResult(ExportOrdner is null ? null : Path.Combine(ExportOrdner, vorschlag + "." + endung));
+}
+
+/// <summary>Verlauf nur im Speicher, damit Tests nicht ins Benutzerprofil schreiben.</summary>
+internal sealed class FakeVerlauf : IVerlaufSpeicher
+{
+    private readonly List<TestErgebnis> _laeufe = [];
+    public IReadOnlyList<TestErgebnis> Laeufe => _laeufe;
+    public void Hinzufuegen(TestErgebnis ergebnis) => _laeufe.Insert(0, ergebnis);
+    public void Entfernen(Guid id) => _laeufe.RemoveAll(l => l.Id == id);
+    public void AlleEntfernen() => _laeufe.Clear();
 }
 
 internal sealed class FakeLinuxUmgebung : IUmgebung
@@ -71,12 +87,14 @@ internal static class TestHilfe
 {
     /// <summary>Erzeugt das Hauptfenster mit Fakes, zeigt es und lässt den Start-Check laufen.</summary>
     public static (MainWindow Fenster, ServiceProvider Services) FensterMit(
-        FakeLocator locator, string? auswahl = null, FakeSettings? settings = null, IIperfRunner? runner = null)
+        FakeLocator locator, string? auswahl = null, FakeSettings? settings = null, IIperfRunner? runner = null,
+        IVerlaufSpeicher? verlauf = null, FakeDateiAuswahl? dateiAuswahl = null)
     {
         var services = App.ConfigureServices(s =>
         {
             s.AddSingleton<IIperfLocator>(locator);
-            s.AddSingleton<IDateiAuswahl>(new FakeDateiAuswahl(auswahl));
+            s.AddSingleton<IDateiAuswahl>(dateiAuswahl ?? new FakeDateiAuswahl(auswahl));
+            s.AddSingleton(verlauf ?? new FakeVerlauf());
             s.AddSingleton<IUmgebung>(new FakeLinuxUmgebung());
             s.AddSingleton<ISettingsService>(settings ?? new FakeSettings());
             if (runner is not null)
