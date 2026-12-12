@@ -134,6 +134,32 @@ public partial class SpracheThemeTests
     }
 
     [AvaloniaFact]
+    public void Theme_wechselt_per_Klick_im_Menue()
+    {
+        var settings = new FakeSettings();
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings);
+        using var _ = s;
+        try
+        {
+            // Menü öffnen und auf „Dunkel“ klicken wie ein Nutzer
+            var menue = (Avalonia.Controls.MenuFlyout)f.ThemeKnopf.Flyout!;
+            menue.ShowAt(f.ThemeKnopf);
+            TestHilfe.Rendern();
+            var dunkel = menue.Items.OfType<Avalonia.Controls.MenuItem>().Last();
+            dunkel.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
+            TestHilfe.Rendern();
+
+            Assert.Equal(ThemeVariant.Dark, f.ActualThemeVariant);
+            Assert.Equal(ThemeWahl.Dunkel, settings.Einstellungen.Theme);
+            Assert.True(dunkel.IsChecked);
+        }
+        finally
+        {
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Screenshot_englisch_dunkel_mit_Menue()
     {
         var settings = new FakeSettings();

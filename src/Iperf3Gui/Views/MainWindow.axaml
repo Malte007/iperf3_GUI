@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:Iperf3Gui.Services"
         xmlns:vm="using:Iperf3Gui.ViewModels"
+        xmlns:core="using:Iperf3Gui.Core.Models"
         xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
         xmlns:views="using:Iperf3Gui.Views"
         x:Class="Iperf3Gui.Views.MainWindow"
@@ -32,10 +33,14 @@
           <Button x:Name="ThemeKnopf" Grid.Column="3" Classes="feld" Content="◐" FontSize="18" Margin="8,0,0,0"
                   Width="44" VerticalAlignment="Stretch" ToolTip.Tip="{l:T ThemeTipp}">
             <Button.Flyout>
+              <!-- Klick setzt das Theme über den Befehl; IsChecked zeigt nur den Zustand an -->
               <MenuFlyout Placement="BottomEdgeAlignedRight">
-                <MenuItem Header="{l:T ThemeSystem}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem}" />
-                <MenuItem Header="{l:T ThemeHell}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeHell}" />
-                <MenuItem Header="{l:T ThemeDunkel}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDunkel}" />
+                <MenuItem Header="{l:T ThemeSystem}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem, Mode=OneWay}"
+                          Command="{Binding ThemeSetzenCommand}" CommandParameter="{x:Static core:ThemeWahl.System}" />
+                <MenuItem Header="{l:T ThemeHell}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeHell, Mode=OneWay}"
+                          Command="{Binding ThemeSetzenCommand}" CommandParameter="{x:Static core:ThemeWahl.Hell}" />
+                <MenuItem Header="{l:T ThemeDunkel}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDunkel, Mode=OneWay}"
+                          Command="{Binding ThemeSetzenCommand}" CommandParameter="{x:Static core:ThemeWahl.Dunkel}" />
               </MenuFlyout>
             </Button.Flyout>
           </Button>

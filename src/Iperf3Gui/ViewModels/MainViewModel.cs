@@ -73,7 +73,11 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    // Für die Radio-Menüeinträge
+    /// <summary>Menüeintrag „System/Hell/Dunkel“ angeklickt.</summary>
+    [RelayCommand]
+    private void ThemeSetzen(ThemeWahl wahl) => Theme = wahl;
+
+    // Für die Radio-Menüeinträge (Anzeige des Häkchens)
     public bool ThemeSystem { get => Theme == ThemeWahl.System; set { if (value) Theme = ThemeWahl.System; } }
     public bool ThemeHell { get => Theme == ThemeWahl.Hell; set { if (value) Theme = ThemeWahl.Hell; } }
     public bool ThemeDunkel { get => Theme == ThemeWahl.Dunkel; set { if (value) Theme = ThemeWahl.Dunkel; } }
