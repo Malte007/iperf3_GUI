@@ -173,15 +173,8 @@
       </Border>
       </Grid>
 
-      <!-- Kennzahlen als Kacheln; beim Überfahren erscheint ein Tooltip oberhalb -->
+      <!-- Kennzahlen als Kacheln; beim Überfahren erscheint ein Tooltip an der Maus -->
       <UniformGrid Grid.Row="1" Grid.Column="1" Rows="1" Margin="0,0,0,16">
-        <UniformGrid.Styles>
-          <Style Selector="Border.karte">
-            <Setter Property="ToolTip.Placement" Value="Top" />
-            <Setter Property="ToolTip.VerticalOffset" Value="-6" />
-            <Setter Property="ToolTip.ShowDelay" Value="300" />
-          </Style>
-        </UniformGrid.Styles>
         <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeSenden}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
