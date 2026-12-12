@@ -181,6 +181,10 @@ jobs:
         run: |
           opts=(--force --sign "$SIGN_ID")
           [[ "$SIGN_ID" != "-" ]] && opts+=(--keychain "$SIGN_KEYCHAIN" --timestamp --options runtime --entitlements packaging/macos/Entitlements.plist)
+          # Vorhandene Signaturen erst entfernen: libclrgc.dylib (arm64) bringt aus .NET eine Signatur mit
+          # abweichender Signierzeit mit; beim Ersetzen bricht codesign dann ab ("timestamps differ …").
+          find "$BUNDLE/Contents/MacOS" -type f \( -name '*.dylib' -o -name "$APP" -o -name createdump \) -print0 \
+            | xargs -0 -n1 codesign --remove-signature 2>/dev/null || true
           # Erst alle Bibliotheken, die Startdatei zuletzt: Sie prüft beim Signieren die Dateien neben sich
           find "$BUNDLE/Contents/MacOS" -type f ! -name "$APP" -print0 | xargs -0 -n1 codesign "${opts[@]}"
           codesign "${opts[@]}" "$BUNDLE/Contents/MacOS/$APP"
