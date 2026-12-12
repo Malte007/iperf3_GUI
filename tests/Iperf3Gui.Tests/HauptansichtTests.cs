@@ -166,7 +166,7 @@ public class HauptansichtTests
         vm.Config.Streams = LiveViewModel.MaxStreamLinien + 1;
         TestHilfe.Rendern();
         Assert.True(f.NurSummeHinweis.IsVisible);
-        Assert.Contains("32", f.NurSummeHinweis.Text);
+        Assert.Contains(LiveViewModel.MaxStreamLinien.ToString(), f.NurSummeHinweis.Text);
         using var frame = f.CaptureRenderedFrame()!;
         Screenshot.Speichern(frame, "hinweis-nur-summe.png");
     }
