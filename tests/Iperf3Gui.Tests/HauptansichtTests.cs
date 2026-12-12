@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Styling;
@@ -209,5 +211,30 @@ public class HauptansichtTests
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
         }
+    }
+
+    [AvaloniaFact]
+    public async Task Kachel_zeigt_Tooltip()
+    {
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: new DateiRunner("3.22.1/tcp-bidir.jsonl"));
+        using var _ = s;
+        var vm = Vm(f);
+        vm.Config.Host = "192.0.2.1";
+        vm.Config.Dauer = 3;
+        vm.Config.Bidirektional = true;
+        await StartenUndWarten(vm);
+
+        // Tooltip der Retransmit-Kachel öffnen und Inhalt prüfen
+        ToolTip.SetIsOpen(f.RetransmitKachel, true);
+        TestHilfe.Rendern();
+        Assert.True(ToolTip.GetIsOpen(f.RetransmitKachel));
+        Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(f.RetransmitKachel));
+        var tipp = Assert.IsType<StackPanel>(ToolTip.GetTip(f.RetransmitKachel));
+        Assert.Contains(tipp.Children.OfType<TextBlock>(), t => t.Text == "Retransmits");
+
+        // Tooltip liegt headless in einem eigenen Popup-TopLevel: separat abbilden
+        var popup = TopLevel.GetTopLevel(tipp)!;
+        using var bild = popup.CaptureRenderedFrame()!;
+        Screenshot.Speichern(bild, "tooltip-retransmits.png");
     }
 }

@@ -110,4 +110,23 @@
     <Setter Property="Padding" Value="14,10" />
     <Setter Property="FontSize" Value="16" />
   </Style>
+
+  <!-- Tooltip im Kartenstil -->
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource Karte}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+  </Style>
+  <Style Selector="TextBlock.tipp-titel">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+  </Style>
+  <Style Selector="TextBlock.tipp-text">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSekundaer}" />
+  </Style>
 </Styles>
