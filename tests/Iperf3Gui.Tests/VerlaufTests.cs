@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Iperf3Gui.Core.Models;
 using Iperf3Gui.Core.Services;
+using Iperf3Gui.Services;
 using Iperf3Gui.ViewModels;
 
 namespace Iperf3Gui.Tests;
@@ -275,14 +276,18 @@ public sealed class VerlaufTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData("hell")]
-    [InlineData("dunkel")]
-    public async Task Screenshot_mit_Vergleich(string theme)
+    [InlineData("hell", "de")]
+    [InlineData("dunkel", "de")]
+    [InlineData("hell", "en")]
+    [InlineData("dunkel", "en")]
+    public async Task Screenshot_mit_Vergleich(string theme, string sprache)
     {
+        var settings = new FakeSettings();
+        settings.Einstellungen.Sprache = sprache;
         Application.Current!.RequestedThemeVariant = theme == "dunkel" ? ThemeVariant.Dark : ThemeVariant.Light;
         try
         {
-            var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: Runner());
+            var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings, runner: Runner());
             using var _ = s;
             var vm = (MainViewModel)f.DataContext!;
             await Laeufe(vm, DreiLaeufe);
@@ -297,11 +302,13 @@ public sealed class VerlaufTests : IDisposable
                 TestHilfe.Rendern(1);
             }
             using var bild = f.CaptureRenderedFrame()!;
-            Screenshot.Speichern(bild, $"verlauf-{theme}.png");
+            // Deutsch für die Sichtprüfung, Englisch für die README
+            Screenshot.Speichern(bild, sprache == "de" ? $"verlauf-{theme}.png" : $"readme-{(theme == "hell" ? "light" : "dark")}.png");
         }
         finally
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+            Lokalisierung.Instanz.Setzen("de");
         }
     }
 }

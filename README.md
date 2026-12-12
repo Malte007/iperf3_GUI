@@ -1,87 +1,87 @@
-# Iperf3Gui
+# Iperf3Gui – iperf3 GUI for Windows, macOS and Linux
 
-Netzwerk-Durchsatz messen, ohne Kommandozeile. Iperf3Gui ist eine grafische Oberfläche für [iperf3](https://github.com/esnet/iperf) unter Windows, macOS und Linux. Du gibst den Server ein, klickst auf **Start** und siehst die Messwerte live im Diagramm.
+Measure network throughput without the command line. Iperf3Gui is a free, open-source graphical client for [iperf3](https://github.com/esnet/iperf). Enter a server, click **Start** and watch live bandwidth charts for TCP and UDP tests.
 
-![Hauptansicht hell](docs/bilder/hauptansicht-hell.png)
+![Iperf3Gui main window with live throughput chart](docs/images/screenshot-light.png)
 
-## Was die App kann
+## Features
 
-- **TCP und UDP** testen, mit Dauer, parallelen Streams, Reverse (Server sendet) und Bidirektional
-- **Live-Diagramm** mit Senden und Empfangen, dazu Retransmits bzw. Jitter und Paketverlust
-- **Verlauf**: Jeder Lauf wird gespeichert, bis zu drei frühere Läufe lassen sich zum Vergleich einblenden
-- **Export** als CSV (für Excel/LibreOffice), JSON oder PNG
-- **Klare Fehlermeldungen**, z. B. „Server belegt“ mit automatischem neuem Versuch
-- **Hell/Dunkel** und **Deutsch/Englisch**, jederzeit umschaltbar
+- **TCP and UDP tests** with duration, parallel streams, reverse mode (server sends) and bidirectional mode
+- **Live throughput chart** for send and receive, plus TCP retransmits or UDP jitter and packet loss
+- **History**: every run is saved, and you can overlay up to three earlier runs to compare them
+- **Export** to CSV (Excel/LibreOffice), JSON or PNG
+- **Clear error messages**, e.g. “server busy” with automatic retry
+- **Light/dark theme** and **English/German**, switchable at any time
 
 <details>
-<summary>Dunkles Design</summary>
+<summary>Dark theme</summary>
 
-![Hauptansicht dunkel](docs/bilder/hauptansicht-dunkel.png)
+![Iperf3Gui in dark theme](docs/images/screenshot-dark.png)
 </details>
 
-## Voraussetzungen
+## Requirements
 
-1. **iperf3** auf deinem Rechner (empfohlen ab Version 3.17, ältere Versionen laufen mit Einschränkungen)
-2. Ein erreichbarer **iperf3-Server**, z. B. ein zweiter Rechner im Netz, auf dem `iperf3 -s` läuft
+1. **iperf3** on your computer (3.17 or later recommended; older versions work with limited features)
+2. A reachable **iperf3 server**, e.g. a second machine on your network running `iperf3 -s`
 
-| System | iperf3 installieren |
+| System | Install iperf3 |
 |---|---|
-| Windows | `choco install iperf3` oder `scoop install iperf3` |
+| Windows | `choco install iperf3` or `scoop install iperf3` |
 | macOS | `brew install iperf3` |
 | Debian/Ubuntu | `sudo apt install iperf3` |
 | Fedora | `sudo dnf install iperf3` |
 | Arch | `sudo pacman -S iperf3` |
 
-Die App findet iperf3 automatisch. Liegt es an einem anderen Ort, kannst du es beim ersten Start auswählen.
+The app finds iperf3 automatically. If it lives somewhere else, you can select it on first start.
 
 ## Installation
 
-Die Dateien gibt es unter [Releases](../../releases/latest).
+Download the latest version from [Releases](../../releases/latest).
 
-| System | Datei | So geht's |
+| System | File | How to |
 |---|---|---|
-| Windows | `…-win-x64-Setup.exe` | Setup starten. Für eine Version ohne Installation das `…-portable.zip` entpacken. |
-| macOS (Apple Silicon) | `…-osx-arm64.zip` | Entpacken und `Iperf3Gui.app` in den Programme-Ordner ziehen. |
-| macOS (Intel) | `…-osx-x64.zip` | wie oben |
-| Linux | `…-linux-x64.zip` | Entpacken und `Iperf3Gui` im Ordner starten. |
+| Windows | `…-win-x64-Setup.exe` | Run the installer. For a version without installation, unzip `…-portable.zip`. |
+| macOS (Apple Silicon) | `…-osx-arm64.zip` | Unzip and move `Iperf3Gui.app` to Applications. |
+| macOS (Intel) | `…-osx-x64.zip` | same as above |
+| Linux | `…-linux-x64.zip` | Unzip and run `Iperf3Gui` in the folder. |
 
-Die Builds bringen .NET bereits mit, du musst nichts weiter installieren.
+The builds include .NET, so nothing else needs to be installed.
 
-**Hinweis zu Warnungen:** Die Builds sind nicht (oder nicht immer) signiert.
-- *Windows:* SmartScreen warnt beim ersten Start. Klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.
-- *macOS:* Wenn die App nicht startet, klicke sie mit Rechtsklick an und wähle „Öffnen“. Alternativ im Terminal: `xattr -dr com.apple.quarantine /Applications/Iperf3Gui.app`
-- *Linux:* Wenn sich die Datei nicht starten lässt: `chmod +x Iperf3Gui`
+**About security warnings:** the builds are not (always) code-signed.
+- *Windows:* SmartScreen warns on first start. Click “More info”, then “Run anyway”.
+- *macOS:* if the app does not open, right-click it and choose “Open”. Or run: `xattr -dr com.apple.quarantine /Applications/Iperf3Gui.app`
+- *Linux:* if the file does not start: `chmod +x Iperf3Gui`
 
-## So geht's
+## Usage
 
-1. Auf dem Server `iperf3 -s` starten.
-2. In der App die Adresse des Servers eintragen, z. B. `192.168.1.10`.
-3. Links TCP oder UDP und die Dauer wählen und auf **Start** klicken.
-4. Unter **Verlauf** ältere Läufe ansehen oder per Häkchen vergleichen. Mit **Export ▾** speicherst du den angezeigten Lauf.
+1. Start `iperf3 -s` on the server.
+2. Enter the server address in the app, e.g. `192.168.1.10`.
+3. Choose TCP or UDP and the duration on the left, then click **Start**.
+4. Use **History** to view older runs or tick them to compare. **Export ▾** saves the run currently shown.
 
-## Gespeicherte Daten
+## Stored data
 
-Einstellungen (`einstellungen.json`) und Verlauf (`verlauf.json`) liegen hier:
+Settings (`einstellungen.json`) and history (`verlauf.json`) are stored here:
 
-| System | Ordner |
+| System | Folder |
 |---|---|
 | Windows | `%APPDATA%\Iperf3Gui` |
 | macOS | `~/Library/Application Support/Iperf3Gui` |
 | Linux | `~/.config/Iperf3Gui` |
 
-Daten werden nirgendwohin gesendet. Die App spricht nur mit dem iperf3-Server, den du einträgst.
+No data is sent anywhere. The app only talks to the iperf3 server you enter.
 
-## Selbst bauen
+## Build from source
 
-Dafür brauchst du das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet run --project src/Iperf3Gui
 dotnet test
 ```
 
-Weitere Infos für Entwickler: [Konzept](docs/Konzept.md), [Meilensteine](docs/Meilensteine.md), [Builds und Releases](packaging/README.md).
+Developer docs (German): [concept](docs/Konzept.md), [milestones](docs/Meilensteine.md), [builds and releases](packaging/README.md).
 
-## Lizenz
+## License
 
 [GPL-3.0](LICENSE)
