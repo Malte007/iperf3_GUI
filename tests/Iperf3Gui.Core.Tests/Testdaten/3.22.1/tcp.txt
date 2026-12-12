@@ -1,0 +1,12 @@
+Connecting to host 192.0.2.1, port 5201
+[  4] local 192.0.2.10 port 54220 connected to 192.0.2.1 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  4]   0.00-1.00   sec   102 MBytes   853 Mbits/sec    0   3.70 MBytes       
+[  4]   1.00-2.00   sec   101 MBytes   845 Mbits/sec    0   4.13 MBytes       
+[  4]   2.00-3.00   sec   104 MBytes   873 Mbits/sec    0   4.13 MBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  4]   0.00-3.00   sec   307 MBytes   857 Mbits/sec    0            sender
+[  4]   0.00-3.01   sec   303 MBytes   846 Mbits/sec                  receiver
+
+iperf Done.

@@ -1,0 +1,44 @@
+using System.Diagnostics;
+using Iperf3Gui.Core.Services;
+
+namespace Iperf3Gui.Core.Tests;
+
+public class IperfRunnerTests
+{
+    // Kleine Shell-Befehle statt iperf3, damit der Test überall läuft
+    private static (string Programm, string[] Args) Shell(string unix, string windows) =>
+        OperatingSystem.IsWindows() ? ("cmd", ["/c", windows]) : ("sh", ["-c", unix]);
+
+    [Fact]
+    public async Task Liest_stdout_und_stderr_zeilenweise()
+    {
+        var runner = new IperfRunner();
+        var (p, a) = Shell("echo eins; echo zwei; echo fehler 1>&2; exit 3", "echo eins& echo zwei& echo fehler 1>&2& exit /b 3");
+
+        var zeilen = new List<AusgabeZeile>();
+        await foreach (var z in runner.AusfuehrenAsync(p, a, TestContext.Current.CancellationToken))
+            zeilen.Add(z);
+
+        Assert.Equal(["eins", "zwei"], zeilen.Where(z => !z.IstFehlerkanal).Select(z => z.Text.Trim()));
+        Assert.Equal("fehler", Assert.Single(zeilen, z => z.IstFehlerkanal).Text.Trim());
+        Assert.Equal(3, runner.LetzterExitCode);
+    }
+
+    [Fact]
+    public async Task Abbruch_beendet_Prozess_sofort()
+    {
+        var runner = new IperfRunner();
+        var (p, a) = Shell("echo start; sleep 30", "echo start& ping -n 30 127.0.0.1 >nul");
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var uhr = Stopwatch.StartNew();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var z in runner.AusfuehrenAsync(p, a, cts.Token))
+                if (z.Text.Trim() == "start")
+                    cts.Cancel();
+        });
+
+        Assert.True(uhr.Elapsed < TimeSpan.FromSeconds(10), $"Abbruch dauerte {uhr.Elapsed}");
+    }
+}
