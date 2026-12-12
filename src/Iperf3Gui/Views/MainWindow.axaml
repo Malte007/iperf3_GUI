@@ -8,6 +8,7 @@
         x:Class="Iperf3Gui.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{l:T FensterTitel}"
+        Icon="avares://Iperf3Gui/Assets/Iperf3Gui.ico"
         Background="{DynamicResource Hintergrund}"
         Width="1180" Height="760" MinWidth="900" MinHeight="580">
 
@@ -98,7 +99,7 @@
 
             <!-- Erweitert: klappt bei Bedarf auf -->
             <ToggleButton x:Name="ErweitertKnopf" Classes="link" Content="{l:T Erweitert}" />
-            <StackPanel Spacing="12" IsVisible="{Binding #ErweitertKnopf.IsChecked}">
+            <StackPanel Classes="einblenden" Spacing="12" IsVisible="{Binding #ErweitertKnopf.IsChecked}">
               <Grid ColumnDefinitions="*,Auto,50">
                 <TextBlock Classes="feldname" Text="{l:T Port}" />
                 <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Port}" Minimum="1" Maximum="65535" FormatString="0" />
@@ -181,7 +182,7 @@
             <Setter Property="ToolTip.ShowDelay" Value="300" />
           </Style>
         </UniformGrid.Styles>
-        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeSenden}">
+        <Border Classes="karte kachel einblenden" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeSenden}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Classes="tipp-titel" Text="{l:T Senden}" />
@@ -197,7 +198,7 @@
             <TextBlock Classes="klein" Text="{Binding Live.SendenSchnitt, StringFormat='Ø {0}'}" />
           </StackPanel>
         </Border>
-        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeEmpfangen}">
+        <Border Classes="karte kachel einblenden" Margin="0,0,12,0" IsVisible="{Binding Live.ZeigeEmpfangen}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Classes="tipp-titel" Text="{l:T Empfangen}" />
@@ -213,7 +214,7 @@
             <TextBlock Classes="klein" Text="{Binding Live.EmpfangenSchnitt, StringFormat='Ø {0}'}" />
           </StackPanel>
         </Border>
-        <Border x:Name="RetransmitKachel" Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.Retransmits, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border x:Name="RetransmitKachel" Classes="karte kachel einblenden" Margin="0,0,12,0" IsVisible="{Binding Live.Retransmits, Converter={x:Static ObjectConverters.IsNotNull}}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Classes="tipp-titel" Text="{l:T Retransmits}" />
@@ -225,7 +226,7 @@
             <TextBlock Classes="zahl" Text="{Binding Live.Retransmits}" />
           </StackPanel>
         </Border>
-        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.Jitter, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="karte kachel einblenden" Margin="0,0,12,0" IsVisible="{Binding Live.Jitter, Converter={x:Static ObjectConverters.IsNotNull}}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Classes="tipp-titel" Text="{l:T Jitter}" />
@@ -237,7 +238,7 @@
             <TextBlock Classes="zahl" Text="{Binding Live.Jitter}" />
           </StackPanel>
         </Border>
-        <Border Classes="karte" IsVisible="{Binding Live.Verlust, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="karte kachel einblenden" IsVisible="{Binding Live.Verlust, Converter={x:Static ObjectConverters.IsNotNull}}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Classes="tipp-titel" Text="{l:T Verlust}" />
@@ -297,7 +298,7 @@
     </Grid>
 
     <!-- Start-Hinweis liegt über allem, solange iperf3 fehlt oder veraltet ist -->
-    <views:StartOverlay x:Name="Overlay" DataContext="{Binding Start}"
+    <views:StartOverlay x:Name="Overlay" Classes="einblenden" DataContext="{Binding Start}"
                         IsVisible="{Binding OverlaySichtbar}" />
   </Panel>
 </Window>
