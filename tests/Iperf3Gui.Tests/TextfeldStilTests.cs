@@ -31,6 +31,19 @@ public class TextfeldStilTests
             var feld = f.HostEingabe;
             feld.Focus();
             var zahl = f.GetVisualDescendants().OfType<NumericUpDown>().First();
+            // Zahlenfeld per Mausklick fokussieren wie im echten Einsatz
+            var zahl2 = f.GetVisualDescendants().OfType<NumericUpDown>().Skip(1).First();
+            var p2 = zahl2.TranslatePoint(new Point(zahl2.Bounds.Width / 2, zahl2.Bounds.Height / 2), f)!.Value;
+            f.MouseDown(p2, MouseButton.Left);
+            f.MouseUp(p2, MouseButton.Left);
+            TestHilfe.Rendern();
+            // Rahmen des inneren Textfelds muss vollständig im (geclippten) Zahlenfeld liegen
+            var innen = zahl2.GetVisualDescendants().OfType<TextBox>().Single();
+            Assert.True(innen.IsFocused, "Zahlenfeld nicht fokussiert");
+            Assert.Equal(new Rect(zahl2.Bounds.Size), innen.Bounds);
+            using (var b2 = f.CaptureRenderedFrame()!)
+                Screenshot.Speichern(b2, dunkel ? "zahl-fokus-dunkel.png" : "zahl-fokus-hell.png");
+            feld.Focus();
             var mitte = zahl.TranslatePoint(new Point(zahl.Bounds.Width / 2, zahl.Bounds.Height / 2), f)!.Value;
             f.MouseMove(mitte, RawInputModifiers.None);
             TestHilfe.Rendern();
