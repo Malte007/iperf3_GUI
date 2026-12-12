@@ -56,4 +56,14 @@ public class MainWindowTests
             farben.Add(BitConverter.ToInt32(bytes, i));
         return farben.Count;
     }
+
+    [Theory]
+    [InlineData(905d, "Mbit/s")]
+    [InlineData(0.5d, "Mbit/s")]
+    public void Tooltip_Durchsatz_hat_Einheit(double mbit, string einheit) =>
+        Assert.EndsWith(" " + einheit, MainViewModel.FormatMbit(mbit));
+
+    [Fact]
+    public void Tooltip_Zeit_hat_Einheit() =>
+        Assert.Equal("3 s", MainViewModel.FormatSekunden(3));
 }

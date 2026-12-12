@@ -43,9 +43,18 @@ public partial class MainViewModel : ViewModelBase
                 GeometrySize = 0,
                 LineSmoothness = 0.3,
                 Fill = null,
+                // Tooltip zeigt Werte mit Einheit statt nackter Zahlen
+                XToolTipLabelFormatter = p => FormatSekunden(p.Coordinate.SecondaryValue),
+                YToolTipLabelFormatter = p => FormatMbit(p.Coordinate.PrimaryValue),
             },
         ];
     }
+
+    /// <summary>Formatiert einen Durchsatz für Tooltips, z. B. „905,0 Mbit/s“.</summary>
+    internal static string FormatMbit(double mbit) => $"{mbit:N1} Mbit/s";
+
+    /// <summary>Formatiert einen Zeitpunkt für Tooltips, z. B. „3 s“.</summary>
+    internal static string FormatSekunden(double sekunden) => $"{sekunden:0.#} s";
 
     /// <summary>Erzeugt 10 s künstlichen Durchsatz um 900 Mbit/s.</summary>
     private static IEnumerable<Messpunkt> BeispielMesspunkte()
