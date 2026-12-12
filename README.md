@@ -28,14 +28,12 @@ dotnet test
 
 ## Release erstellen
 
-Builds laufen nur bei einem Tag-Push, nicht bei Pull Requests:
+Builds laufen nur bei einem Tag-Push (`v0.1.0`, Vorabversion `v0.2.0-beta`), nicht bei Pull Requests. Details in [packaging/README.md](packaging/README.md).
 
 ```bash
-git tag v0.1.0-beta.1
-git push origin v0.1.0-beta.1
+git tag v0.1.0
+git push origin v0.1.0
 ```
-
-Ein Tag mit Bindestrich (z. B. `-beta.1`) wird als Pre-Release veröffentlicht, sonst als normales Release. Der Workflow testet auf Linux, Windows und macOS, hängt die Pakete für `linux-x64`, `win-x64`, `osx-x64` und `osx-arm64` an das GitHub-Release und löscht danach alle Workflow-Artefakte.
 
 ## Projektstruktur
 
