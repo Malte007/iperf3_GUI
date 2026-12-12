@@ -123,7 +123,8 @@
                 <Grid ColumnDefinitions="Auto,*,Auto">
                   <CheckBox IsChecked="{Binding ImVergleich}" IsEnabled="{Binding KannVergleichen}"
                             MinWidth="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
-                            ToolTip.Tip="Im Diagramm vergleichen" />
+                            ToolTip.Tip="Im Diagramm vergleichen"
+                            ToolTip.ShowOnDisabled="True" />
                   <StackPanel Grid.Column="1" Spacing="1">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <Ellipse Width="8" Height="8" Fill="{Binding Markierung}" VerticalAlignment="Center"

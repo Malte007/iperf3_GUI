@@ -117,6 +117,10 @@
   <Style Selector="ListBox.verlauf ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
   </Style>
+  <!-- Gesperrtes Häkchen (angezeigter Lauf oder Limit erreicht) deutlich blasser -->
+  <Style Selector="ListBox.verlauf CheckBox:disabled">
+    <Setter Property="Opacity" Value="0.3" />
+  </Style>
   <Style Selector="ListBox.verlauf ListBoxItem:selected">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
   </Style>

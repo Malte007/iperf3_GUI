@@ -92,21 +92,47 @@ public sealed class VerlaufTests : IDisposable
         var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: Runner());
         using var _ = s;
         var vm = (MainViewModel)f.DataContext!;
-        await Laeufe(vm, [.. DreiLaeufe, ("3.22.1/tcp-parallel.jsonl", c => c.Streams = 4)]);
-        Assert.Equal(4, vm.Verlauf.Eintraege.Count);
+        // Fünf Läufe: [0] wird angezeigt, [1]–[3] verglichen, [4] ist der vierte Vergleich
+        await Laeufe(vm, [.. DreiLaeufe, ("3.22.1/tcp-parallel.jsonl", c => c.Streams = 4), ("3.22.1/tcp-parallel.jsonl", c => c.Streams = 4)]);
+        var e = vm.Verlauf.Eintraege;
+        Assert.Equal(5, e.Count);
 
-        foreach (var e in vm.Verlauf.Eintraege.Skip(1))
-            e.ImVergleich = true;
+        foreach (var v in e.Skip(1).Take(3))
+            v.ImVergleich = true;
         TestHilfe.Rendern();
 
-        // 2 eigene Serien + TCP-Reverse (1) + Bidir (2) + TCP (1)
+        // 2 eigene Serien + TCP-Parallel (1) + Bidir (2) + TCP-Reverse (1)
         Assert.Equal(2 + 4, vm.Live.Serien.Count);
-        Assert.False(vm.Verlauf.Eintraege[0].KannVergleichen);
-        Assert.All(vm.Verlauf.Eintraege.Skip(1), e => Assert.NotNull(e.Markierung));
+        Assert.False(e[4].KannVergleichen);
+        Assert.All(e.Skip(1).Take(3), v => Assert.NotNull(v.Markierung));
 
-        // Einen abwählen: vierter wieder wählbar
-        vm.Verlauf.Eintraege[1].ImVergleich = false;
-        Assert.True(vm.Verlauf.Eintraege[0].KannVergleichen);
+        // Einen abwählen: vierter wieder wählbar, angezeigter bleibt gesperrt
+        e[1].ImVergleich = false;
+        Assert.True(e[4].KannVergleichen);
+        Assert.False(e[0].KannVergleichen);
+    }
+
+    [AvaloniaFact]
+    public async Task Angezeigter_Lauf_ist_nicht_vergleichbar()
+    {
+        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), runner: Runner());
+        using var _ = s;
+        var vm = (MainViewModel)f.DataContext!;
+        await Laeufe(vm, DreiLaeufe[0], DreiLaeufe[1]);
+        var e = vm.Verlauf.Eintraege;
+
+        // Neuester Lauf wird angezeigt: Häkchen gesperrt
+        Assert.False(e[0].KannVergleichen);
+        e[1].ImVergleich = true;
+        Assert.Equal(3, vm.Live.Serien.Count);
+
+        // Verglichenen Lauf anzeigen: fällt aus dem Vergleich, keine doppelte Linie
+        vm.Verlauf.Ausgewaehlt = e[1];
+        TestHilfe.Rendern();
+        Assert.False(e[1].ImVergleich);
+        Assert.False(e[1].KannVergleichen);
+        Assert.True(e[0].KannVergleichen);
+        Assert.Equal(2, vm.Live.Serien.Count);
     }
 
     [AvaloniaFact]

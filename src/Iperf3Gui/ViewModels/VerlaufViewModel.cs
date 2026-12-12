@@ -30,7 +30,10 @@ public partial class VerlaufEintrag(TestErgebnis ergebnis, Action geaendert) : O
     /// <summary>Lauf liegt als Vergleich im Diagramm.</summary>
     [ObservableProperty] private bool _imVergleich;
 
-    /// <summary>Häkchen nur möglich, solange weniger als drei Vergleiche aktiv sind.</summary>
+    /// <summary>
+    /// Häkchen nur möglich, solange weniger als drei Vergleiche aktiv sind und der Lauf nicht
+    /// gerade selbst angezeigt wird (sonst läge er doppelt im Diagramm).
+    /// </summary>
     [ObservableProperty] private bool _kannVergleichen = true;
 
     /// <summary>Linienfarbe im Diagramm, solange der Lauf verglichen wird.</summary>
@@ -53,6 +56,13 @@ public partial class VerlaufViewModel : ViewModelBase
         foreach (var lauf in speicher.Laeufe)
             Eintraege.Add(Neu(lauf));
 
+        // Angezeigter Lauf darf nicht zugleich Vergleich sein
+        _live.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LiveViewModel.AktuellesErgebnis))
+                AngezeigtenSperren();
+        };
+
         // Neuer Lauf: speichern, oben einfügen und als angezeigt markieren
         _live.ErgebnisFertig += ergebnis =>
         {
@@ -64,6 +74,7 @@ public partial class VerlaufViewModel : ViewModelBase
             _intern = true;
             Ausgewaehlt = eintrag;
             _intern = false;
+            VergleichAktualisieren(); // neuer Eintrag wird angezeigt: Häkchen sperren
             OnPropertyChanged(nameof(IstLeer));
         };
     }
@@ -102,6 +113,16 @@ public partial class VerlaufViewModel : ViewModelBase
 
     private VerlaufEintrag Neu(TestErgebnis e) => new(e, VergleichAktualisieren);
 
+    /// <summary>Entfernt den angezeigten Lauf aus dem Vergleich und sperrt sein Häkchen.</summary>
+    private void AngezeigtenSperren()
+    {
+        var angezeigt = Eintraege.FirstOrDefault(e => ReferenceEquals(e.Ergebnis, _live.AktuellesErgebnis));
+        if (angezeigt is { ImVergleich: true })
+            angezeigt.ImVergleich = false; // löst VergleichAktualisieren aus
+        else
+            VergleichAktualisieren();
+    }
+
     /// <summary>Häkchen geändert: Vergleich im Diagramm neu setzen und Farben zuordnen.</summary>
     private void VergleichAktualisieren()
     {
@@ -111,7 +132,8 @@ public partial class VerlaufViewModel : ViewModelBase
         {
             var e = Eintraege[i];
             var index = aktiv.IndexOf(e);
-            e.KannVergleichen = e.ImVergleich || aktiv.Count < LiveViewModel.MaxVergleiche;
+            var angezeigt = ReferenceEquals(e.Ergebnis, _live.AktuellesErgebnis);
+            e.KannVergleichen = !angezeigt && (e.ImVergleich || aktiv.Count < LiveViewModel.MaxVergleiche);
             e.Markierung = index >= 0 && index < LiveViewModel.MaxVergleiche
                 ? new SolidColorBrush(Color.FromUInt32((uint)_live.VergleichsFarben[index]))
                 : null;
