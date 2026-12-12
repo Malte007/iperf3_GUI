@@ -43,7 +43,7 @@ public class StartOverlayTests
         using var _ = services;
 
         Assert.True(fenster.Overlay.IsVisible);
-        Assert.Equal("Gespeicherter iperf3-Pfad ist ungültig", ((StartViewModel)fenster.Overlay.DataContext!).Titel);
+        Assert.Equal("iperf3-Pfad ungültig", ((StartViewModel)fenster.Overlay.DataContext!).Titel);
     }
 
     [AvaloniaFact]
@@ -87,7 +87,7 @@ public class StartOverlayTests
         ((StartViewModel)fenster.Overlay.DataContext!).FortfahrenCommand.Execute(null);
         services.Dispose();
 
-        Assert.Equal("3.16.0", settings.Einstellungen.VeraltetBestaetigtFuerVersion);
+        Assert.Equal("3.16", settings.Einstellungen.VeraltetBestaetigtFuerVersion);
         Assert.Equal(1, settings.Gespeichert);
 
         // Zweiter Start mit denselben Einstellungen: kein Hinweis mehr
@@ -100,7 +100,7 @@ public class StartOverlayTests
     public void Andere_alte_Version_zeigt_Hinweis_erneut()
     {
         var settings = new FakeSettings();
-        settings.Einstellungen.VeraltetBestaetigtFuerVersion = "3.9.0";
+        settings.Einstellungen.VeraltetBestaetigtFuerVersion = "3.9";
         var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
         using var _ = services;
 

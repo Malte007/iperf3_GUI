@@ -42,10 +42,10 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
 
     public bool ZeigeInstallHinweis => Status is { Nutzbar: false } or { Zustand: IperfZustand.Veraltet };
 
-    public string Titel => PrueftGerade ? "iperf3 wird gesucht …" : Status?.Zustand switch
+    public string Titel => PrueftGerade ? "Suche iperf3 …" : Status?.Zustand switch
     {
-        IperfZustand.Veraltet => "iperf3 ist veraltet",
-        IperfZustand.PfadUngueltig => "Gespeicherter iperf3-Pfad ist ungültig",
+        IperfZustand.Veraltet => "iperf3 veraltet",
+        IperfZustand.PfadUngueltig => "iperf3-Pfad ungültig",
         IperfZustand.NichtGefunden => "iperf3 nicht gefunden",
         _ => "",
     };
@@ -53,15 +53,9 @@ public partial class StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAu
     public string Text => PrueftGerade ? "" : Status switch
     {
         { Zustand: IperfZustand.Veraltet, Version: var v } =>
-            $"Gefunden: iperf3 {v} unter {Status.Pfad}. Empfohlen ist {IperfVersion.Empfohlen} oder neuer. " +
-            "Live-Werte kommen bis dahin aus der Textausgabe" +
-            (v!.UnterstuetztBidir ? "." : ", und der bidirektionale Test ist nicht verfügbar."),
-        { Zustand: IperfZustand.PfadUngueltig } =>
-            "Unter dem gespeicherten Pfad liegt kein lauffähiges iperf3 mehr, und auch im PATH wurde keins gefunden. " +
-            "Wähle das Programm aus oder installiere es.",
-        { Zustand: IperfZustand.NichtGefunden } =>
-            "Die Anwendung braucht ein installiertes iperf3. Es wurde weder im PATH noch in den üblichen Ordnern gefunden. " +
-            "Wähle das Programm aus oder installiere es.",
+            $"Version {v} gefunden, empfohlen ab {IperfVersion.Empfohlen}. Läuft mit Einschränkungen.",
+        { Zustand: IperfZustand.PfadUngueltig } => "Gespeicherter Pfad existiert nicht mehr. Bitte iperf3 auswählen oder installieren.",
+        { Zustand: IperfZustand.NichtGefunden } => "Bitte iperf3 auswählen oder installieren.",
         _ => "",
     };
 

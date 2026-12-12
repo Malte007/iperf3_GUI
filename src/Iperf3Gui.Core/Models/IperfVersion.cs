@@ -46,5 +46,6 @@ public sealed partial record IperfVersion(int Major, int Minor, int Patch) : ICo
     public static bool operator >(IperfVersion a, IperfVersion b) => a.CompareTo(b) > 0;
     public static bool operator <(IperfVersion a, IperfVersion b) => a.CompareTo(b) < 0;
 
-    public override string ToString() => $"{Major}.{Minor}.{Patch}";
+    /// <summary>Kurzform wie bei iperf3: „3.16“, mit Patch nur wenn ungleich 0 („3.17.1“).</summary>
+    public override string ToString() => Patch == 0 ? $"{Major}.{Minor}" : $"{Major}.{Minor}.{Patch}";
 }
